@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Pipeline Studio</title>
+<meta name="claude:search" content="An interactive retrieval-augmented generation pipeline that runs entirely in the browser. Type a question and watch it flow through chunking, BM25 and vector search, rank fusion, re-ranking, a grounding guard and a cited answer; click any stage to inspect its output and tune its settings. Dark tactile node-graph studio.">
+<meta name="description" content="A working RAG pipeline in your browser: hybrid BM25 + vector search, reciprocal rank fusion, re-ranking and a grounded, cited answer. Built by Shivam Mehta.">
+<meta property="og:title" content="RAG Pipeline Studio · Shivam Mehta">
+<meta property="og:description" content="Ask a question and watch a hybrid-search RAG pipeline run, stage by stage, in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%231c1c1e%22/%3E%3Ccircle cx=%2220%22 cy=%2232%22 r=%227%22 fill=%22%238b7cf6%22/%3E%3Ccircle cx=%2244%22 cy=%2220%22 r=%226%22 fill=%22%23ececee%22/%3E%3Ccircle cx=%2244%22 cy=%2244%22 r=%226%22 fill=%22%23ececee%22/%3E%3Cpath d=%22M26 30 38 22M26 34 38 42%22 stroke=%22%23ececee%22 stroke-width=%223%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Inter:wght@400;500;600&family=Caveat:wght@500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--card:#151516;--inset:#1c1c1e;--deep:#0f0f10;--line:rgba(255,255,255,.07);--hi:rgba(255,255,255,.05);--ink:#ececee;--mute:#909096;--acc:#8b7cf6;--ok:#4ade80;--warn:#f2b84b;--bad:#f87171}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Poppins,Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
+a{color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.hand{font-family:Caveat,cursive;color:#b9b9c0;font-size:20px;line-height:1}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+nav{position:sticky;top:12px;z-index:20;margin:12px auto 0;width:min(820px,calc(100% - 24px));display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;background:rgba(20,20,21,.88);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 var(--hi)}
+nav b{font:600 14px Poppins,sans-serif;margin-right:auto;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute);font-size:14px;padding:8px 12px;border-radius:999px;white-space:nowrap}
+nav a:hover{color:var(--ink);background:var(--inset)}
+
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:8px;box-shadow:inset 0 1px 0 var(--hi),0 20px 40px rgba(0,0,0,.35)}
+.panel{background:var(--inset);border:1px solid var(--line);border-radius:18px;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+.cap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 8px 2px;font-size:14px;font-weight:500}
+.cap span{color:var(--mute);font-size:13px;font-weight:400}
+
+header{padding:clamp(28px,4vw,48px) 0 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+header h1{font-size:clamp(32px,4.6vw,48px);letter-spacing:-.02em}
+header p{margin:10px 0 0;color:#c4c4ca;max-width:40em}
+
+/* query bar */
+.ask{display:flex;gap:8px;padding:8px}
+.ask input{flex:1;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--deep);font-size:16px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:14px;border:1px solid var(--line);background:linear-gradient(#232326,#19191b);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 #000;cursor:pointer;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn.light{background:linear-gradient(#f4f4f5,#d9d9de);color:#111;border-color:#fff}
+.ask .btn{min-height:48px;border-radius:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 10px}
+.chips button{font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#111113;color:#cfcfd4;cursor:pointer;min-height:32px}
+.chips button:hover{border-color:rgba(139,124,246,.6)}
+
+/* graph */
+.graph{position:relative;padding:18px 14px 14px;overflow-x:auto}
+.lane{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:14px;min-width:960px;position:relative;align-items:center}
+.lane svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{display:grid;gap:12px}
+.node{position:relative;z-index:1;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(#232326,#19191b);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 3px 0 #050505;cursor:pointer;transition:border-color .2s,box-shadow .2s,opacity .2s;min-height:84px;display:flex;flex-direction:column;gap:4px;width:100%}
+.node .t{font:600 13.5px Poppins,sans-serif}
+.node .s{font-size:12px;color:var(--mute)}
+.node .m{margin-top:auto;font:600 12px "JetBrains Mono",monospace;color:#cfcfd4;display:flex;justify-content:space-between;gap:6px}
+.node .led{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:#333}
+.node.run .led{background:var(--warn);box-shadow:0 0 0 3px rgba(242,184,75,.2)}
+.node.done .led{background:var(--ok);box-shadow:0 0 0 3px rgba(74,222,128,.15)}
+.node.off{opacity:.38}
+.node.off .led{background:#333}
+.node.sel{border-color:var(--acc);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px var(--acc),0 3px 0 #050505}
+.node.blocked .led{background:var(--bad)}
+path.wire{fill:none;stroke:#2c2c30;stroke-width:2}
+path.flow{fill:none;stroke:var(--acc);stroke-width:2;stroke-dasharray:6 8;opacity:0}
+path.flow.on{opacity:1;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.ghint{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:0 6px}
+
+/* layout below */
+.below{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:900px){.below{grid-template-columns:1fr}}
+.ins{padding:18px;min-height:340px}
+.ins h2{font-size:20px;margin-bottom:4px}
+.ins .why{color:var(--mute);margin:0 0 14px;font-size:14px}
+.answer{font-size:16.5px;line-height:1.6;padding:16px;border-radius:14px;background:var(--deep);border:1px solid var(--line)}
+.answer sup{color:var(--acc);font-weight:600;cursor:pointer}
+.rows{display:grid;gap:8px}
+.row{padding:10px 12px;border-radius:12px;background:var(--deep);border:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start}
+.row .rk{font:600 12px "JetBrains Mono",monospace;color:var(--mute);padding-top:2px}
+.row .tx{font-size:13.5px;color:#d0d0d5}
+.row .tx b{color:var(--ink)}
+.row .sc{font:600 12px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+.bar{height:4px;border-radius:9px;background:#26262a;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+mark{background:rgba(139,124,246,.28);color:var(--ink);border-radius:3px;padding:0 2px}
+.toks{display:flex;flex-wrap:wrap;gap:6px}
+.toks span{font:500 12.5px "JetBrains Mono",monospace;padding:4px 8px;border-radius:7px;background:#111113;border:1px solid var(--line)}
+.toks span.x{opacity:.45;text-decoration:line-through}
+.empty{color:var(--mute);padding:30px 6px;text-align:center}
+
+/* controls */
+.ctl{padding:16px;display:grid;gap:14px}
+.ctl h3{font-size:15px}
+.knob{display:grid;gap:6px}
+.knob label{display:flex;justify-content:space-between;font-size:13.5px;color:#cfcfd4}
+.knob output{font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;color:#cfcfd4;min-height:36px}
+.sw input{appearance:none;width:44px;height:26px;border-radius:99px;background:#111113;border:1px solid var(--line);position:relative;cursor:pointer;flex:none;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:linear-gradient(#55555b,#3a3a3f);transition:transform .2s}
+.sw input:checked{background:rgba(139,124,246,.35)}
+.sw input:checked::after{transform:translateX(18px);background:linear-gradient(#fff,#cfcfd4)}
+.sep{height:1px;background:var(--line)}
+textarea{width:100%;min-height:150px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--deep);font:13px/1.5 "JetBrains Mono",monospace;resize:vertical;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.small{font-size:12.5px;color:var(--mute)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btnrow .btn{min-height:38px;padding:0 14px;font-size:13px}
+footer{color:var(--mute);font-size:13px;padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <b>Pipeline Studio</b>
+  <a href="https://portfolio-51ar356.vercel.app/">← Portfolio</a>
+  <a href="https://github.com/ShivamMehta02/pipeline-studio" target="_blank" rel="noopener">Source</a>
+</nav>
+
+<main class="wrap">
+  <header>
+    <div>
+      <h1>RAG Pipeline Studio</h1>
+      <p>A working retrieval pipeline running entirely in your browser. Ask a question about my experience, or paste your own documents, and watch it flow through hybrid search, rank fusion, re-ranking and a grounding guard to a cited answer.</p>
+    </div>
+    <span class="hand">click any stage to look inside ↓</span>
+  </header>
+
+  <div class="card">
+    <form class="ask" id="ask" autocomplete="off">
+      <label for="q" class="sr" style="position:absolute;left:-9999px">Question</label>
+      <input id="q" placeholder="Ask something, e.g. Has he used Kafka in production?" value="Has he built RAG systems in production?">
+      <button class="btn light" type="submit">Run pipeline</button>
+    </form>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="panel graph">
+      <div class="lane" id="lane">
+        <svg id="wires" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <div class="cap ghint"><span id="status">Ready · corpus indexed</span><span id="total" class="mono"></span></div>
+  </div>
+
+  <div class="below">
+    <div class="card"><div class="panel ins" id="ins" aria-live="polite"></div><div class="cap" id="insCap">Inspector<span>output of the selected stage</span></div></div>
+    <div class="card">
+      <div class="panel ctl">
+        <h3>Pipeline settings</h3>
+        <div class="knob"><label for="chunk">Chunk size (words)<output id="chunkO"></output></label><input type="range" id="chunk" min="20" max="120" step="5" value="45"></div>
+        <div class="knob"><label for="overlap">Chunk overlap<output id="overlapO"></output></label><input type="range" id="overlap" min="0" max="40" step="5" value="10"></div>
+        <div class="knob"><label for="topk">Candidates per retriever<output id="topkO"></output></label><input type="range" id="topk" min="3" max="20" value="8"></div>
+        <div class="knob"><label for="rrfk">RRF constant k<output id="rrfkO"></output></label><input type="range" id="rrfk" min="1" max="100" value="60"></div>
+        <div class="knob"><label for="ctxn">Chunks sent to answer<output id="ctxnO"></output></label><input type="range" id="ctxn" min="1" max="6" value="3"></div>
+        <div class="knob"><label for="guard">Grounding threshold<output id="guardO"></output></label><input type="range" id="guard" min="0" max="0.9" step="0.05" value="0.3"></div>
+        <div class="sep"></div>
+        <div class="sw"><label for="useBm25">BM25 keyword search</label><input type="checkbox" id="useBm25" checked></div>
+        <div class="sw"><label for="useVec">Vector search</label><input type="checkbox" id="useVec" checked></div>
+        <div class="sw"><label for="useRr">Re-ranker</label><input type="checkbox" id="useRr" checked></div>
+        <div class="sep"></div>
+        <h3>Corpus</h3>
+        <p class="small" id="corpusInfo"></p>
+        <textarea id="corpus" aria-label="Corpus documents, separated by a line with three dashes"></textarea>
+        <div class="btnrow"><button class="btn" type="button" id="reindex">Re-index corpus</button><button class="btn" type="button" id="reset">Restore sample</button></div>
+        <p class="small">Separate documents with a line containing only <span class="mono">---</span>. The first line of each is its title.</p>
+      </div>
+      <div class="cap">Controls<span>changes re-run the query</span></div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Runs 100% client-side, no API keys. Vector search uses hashed TF-IDF vectors as a lightweight stand-in for neural embeddings; the re-ranker is a lexical cross-scorer standing in for a cross-encoder.</span>
+    <span>Built by <a href="https://portfolio-51ar356.vercel.app/">Shivam Mehta</a></span>
+  </footer>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const SAMPLE=`ITgeeks: AI Developer (June 2026 to present)
+Shivam works as an AI Developer at ITgeeks. He built a hybrid RAG chatbot and analytics assistant for natural-language questions over merchant data, fed by an MLOps-driven onboarding pipeline that maps raw data to a canonical schema. He built agent workflows for automated email dispatch and Selenium browser automation for web scraping. He shipped an AI-powered invoice editing module, Canva-style, into the existing account editor within 2 months. He validated a re-architected bulk invoice rendering system using Gotenberg and multi-worker pooling, where download time fell from 40 seconds to 4 seconds.
+---
+Einweit Tech: AI Engineer Intern (Jan 2026 to May 2026)
+At Einweit Tech, Shivam owned and deployed a production RAG system over more than 10,000 documents, sustaining sub-300ms query latency under concurrent batch workloads. He tuned LLM inference to about 0.21 seconds under load using batching within a 9GB VRAM budget, tracked with MLflow. He built FastAPI services with structured error handling, logging and fault tolerance. He automated QA for the RAG CI/CD pipeline, validating every query against a golden dataset to evaluate answer quality, and ran API and UI testing with Selenium and Playwright.
+---
+Stirring Minds: AI Developer Intern (Sept 2025 to Dec 2025)
+At Stirring Minds, Shivam owned and scaled event-driven AI automation pipelines, asynchronous and queue-based, across multi-service workflows, reducing manual workload by 70%. He built an LLM-powered content-generation agent workflow with LangChain and n8n that automated a Reddit-to-YouTube Shorts pipeline with API orchestration and error handling.
+---
+MMF Infotech: Data Science Intern (May 2025 to July 2025)
+At MMF Infotech, Shivam owned an end-to-end machine learning pipeline covering EDA, feature engineering, training and deployment on more than 100,000 multi-source records using GCP and BigQuery. He added a real-time Apache Kafka streaming layer that cut data latency from hourly to sub-minute. He led forecasting with ARIMA, Prophet, XGBoost and CatBoost, tuned with Optuna, improving MAPE by 15%, and deployed automated drift detection that cut reporting effort by 40%.
+---
+Project: Brand Guardian AI
+Brand Guardian is a multimodal video compliance auditor. LangGraph agents take transcripts and OCR signals from Azure Video Indexer, retrieve compliance rules from Azure AI Search, and a GPT-4o decision engine writes structured JSON compliance reports. It has observability through LangSmith tracing and Azure Application Insights, and is served with FastAPI.
+---
+Project: Smart Document Q&A
+Smart Document Q&A lets users upload documents and ask questions. Ingestion runs in Celery workers with Redis so the FastAPI endpoint returns a job id immediately. It uses recursive chunking with overlap, FAISS retrieval, PostgreSQL storage and a re-ranking layer for precision.
+---
+Project: Player re-identification
+A multi-object tracking system using YOLOv11 and DeepSORT with the Hungarian algorithm and adaptive bounding boxes. It keeps player identities through occlusion, reaching over 95% ID recovery with an F1 score of 0.91.
+---
+Skills
+GenAI and LLM: RAG, LangChain, LangGraph, AI agents, GPT-4o, Azure OpenAI, prompt engineering, Qdrant, semantic search. MLOps: MLflow, Docker, CI/CD, Apache Kafka, Redis, model versioning, drift detection. Backend: Python, FastAPI, REST APIs, SQL. Testing: Selenium, Playwright, API testing, golden-dataset evaluation, performance benchmarking. ML and data: PyTorch, scikit-learn, OpenCV, GCP, BigQuery, Azure AI Search.
+---
+Education and availability
+Shivam holds a B.Tech from Madhav Institute of Technology and Science, Gwalior, graduating in 2026. He is based in Indore, open to relocation or remote work, and has a 30-day notice period. He is looking for AI Engineer, Applied AI and Forward Deployed Engineer roles.`;
+
+const ASK=['Has he built RAG systems in production?','What latency did his RAG system reach?','Has he used Kafka?','Which testing tools does he know?','What is his notice period?','Has he worked with Kubernetes?'];
+
+/* text utils */
+const STOP=new Set('a an the and or of to in on for with by at from as is are was were be been it its this that these those he his she her they their you your i me my we our what which who whom how when where why does do did has have had can could would should will about into over under than then there here also any all some just more most very not no yes after before using used use tool tools know knows known work works worked working experience experienced thing things kind'.split(' '));
+const stem=w=>w.length>4?w.replace(/(ingly|edly|ing|ed|es|s)$/,''):w;
+const tok=t=>(t.toLowerCase().match(/[a-z0-9][a-z0-9.+#-]*[a-z0-9+#]|[a-z0-9]/g)||[]);
+const terms=t=>tok(t).filter(w=>!STOP.has(w)).map(stem);
+
+/* state */
+let S={docs:[],chunks:[],bm:null,vec:null,run:null,sel:'answer'};
+const P=()=>({chunk:+$('#chunk').value,overlap:+$('#overlap').value,topk:+$('#topk').value,rrfk:+$('#rrfk').value,ctxn:+$('#ctxn').value,guard:+$('#guard').value,bm25:$('#useBm25').checked,vec:$('#useVec').checked,rr:$('#useRr').checked});
+
+/* index */
+const parseDocs=txt=>txt.split(/\n\s*---\s*\n/).map(s=>s.trim()).filter(Boolean).map((s,i)=>{const [t,...b]=s.split('\n');return{id:i,title:t.trim(),body:b.join(' ').trim()||t}});
+const chunkDocs=(docs,size,ov)=>{const out=[];const step=Math.max(5,size-Math.min(ov,size-5));docs.forEach(d=>{const w=d.body.split(/\s+/);for(let s=0;s<w.length;s+=step){out.push({id:out.length,doc:d.id,title:d.title,text:w.slice(s,s+size).join(' ')});if(s+size>=w.length)break}});return out};
+const DIM=1024;
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%DIM};
+const feats=t=>{const f=[];terms(t).forEach(w=>{f.push('w:'+w);const p='#'+w+'#';for(let i=0;i<p.length-2;i++)f.push('c:'+p.slice(i,i+3))});return f};
+const buildIndex=()=>{
+  const t0=performance.now(),p=P();
+  S.chunks=chunkDocs(S.docs,p.chunk,p.overlap);
+  const N=S.chunks.length,df={},vdf={};let tl=0;
+  S.chunks.forEach(c=>{c.terms=terms(c.text);tl+=c.terms.length;new Set(c.terms).forEach(w=>df[w]=(df[w]||0)+1);c.f=feats(c.text);new Set(c.f).forEach(f=>vdf[f]=(vdf[f]||0)+1)});
+  S.bm={df,N,avg:tl/Math.max(1,N)};
+  const vecOf=fs=>{const v=new Float32Array(DIM),tf={};fs.forEach(f=>tf[f]=(tf[f]||0)+1);for(const f in tf){const idf=Math.log(1+N/(1+(vdf[f]||0)));v[hash(f)]+=(1+Math.log(tf[f]))*idf}let n=0;for(const x of v)n+=x*x;n=Math.sqrt(n)||1;for(let i=0;i<DIM;i++)v[i]/=n;return v};
+  S.chunks.forEach(c=>c.v=vecOf(c.f));
+  S.vec={vecOf};
+  S.indexMs=performance.now()-t0;
+  $('#corpusInfo').textContent=`${S.docs.length} documents · ${N} chunks · indexed in ${S.indexMs.toFixed(1)} ms`;
+};
+
+/* pipeline stages */
+const bm25=(qt,k)=>{const {df,N,avg}=S.bm,k1=1.5,b=.75;return S.chunks.map(c=>{let s=0;const tf={};c.terms.forEach(w=>tf[w]=(tf[w]||0)+1);qt.forEach(w=>{if(!tf[w])return;const idf=Math.log(1+(N-df[w]+.5)/(df[w]+.5));s+=idf*tf[w]*(k1+1)/(tf[w]+k1*(1-b+b*c.terms.length/avg))});return{c,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k)};
+const vsearch=(q,k)=>{const qv=S.vec.vecOf(feats(q));return S.chunks.map(c=>{let s=0;for(let i=0;i<DIM;i++)s+=qv[i]*c.v[i];return{c,s}}).filter(x=>x.s>.02).sort((a,b)=>b.s-a.s).slice(0,k)};
+const rrf=(lists,k)=>{const m=new Map();lists.forEach((l,li)=>l.forEach((x,r)=>{const e=m.get(x.c.id)||{c:x.c,s:0,ranks:[null,null]};e.s+=1/(k+r+1);e.ranks[li]=r+1;m.set(x.c.id,e)}));return[...m.values()].sort((a,b)=>b.s-a.s)};
+const rerank=(qt,q,cands)=>{const ql=q.toLowerCase(),qs=new Set(qt);return cands.map(x=>{const ct=x.c.terms,cs=new Set(ct);const {df,N}=S.bm,idf=w=>Math.log(1+(N+1)/((df[w]||0)+.5));let hit=0,all=0;qs.forEach(w=>{all+=idf(w);if(cs.has(w))hit+=idf(w)});const cov=all?hit/all:0;let bi=0;for(let i=0;i<qt.length-1;i++){if(x.c.text.toLowerCase().includes(qt[i])&&ct.join(' ').includes(qt[i]+' '+qt[i+1]))bi++}const prox=qt.length>1?bi/(qt.length-1):0;const s=Math.min(1,.75*cov+.25*prox);return{...x,rr:s}}).sort((a,b)=>b.rr-a.rr)};
+const sentences=t=>t.match(/[^.!?]+[.!?]?/g)||[t];
+const compose=(qt,ctx)=>{const qs=new Set(qt);const sc=[];ctx.forEach((x,ci)=>sentences(x.c.text).forEach(s=>{const st=new Set(terms(s));let h=0;qs.forEach(w=>{if(st.has(w))h++});if(h&&s.trim().split(/\s+/).length>3)sc.push({s:s.trim(),h,ci})}));sc.sort((a,b)=>b.h-a.h||a.ci-b.ci);const pick=[];sc.forEach(x=>{if(pick.length<3&&!pick.some(p=>p.s===x.s))pick.push(x)});return pick};
+
+/* graph */
+const NODES=[
+ {id:'query',t:'Query',s:'raw question',col:0},
+ {id:'norm',t:'Normalize',s:'tokens, stopwords, stems',col:1},
+ {id:'bm25',t:'BM25',s:'keyword search',col:2,row:0},
+ {id:'vec',t:'Vector search',s:'cosine similarity',col:2,row:1},
+ {id:'rrf',t:'RRF fusion',s:'merge rankings',col:3},
+ {id:'rr',t:'Re-rank',s:'cross-scoring',col:4},
+ {id:'guard',t:'Grounding guard',s:'enough evidence?',col:5},
+ {id:'answer',t:'Answer',s:'cited sentences',col:6}
+];
+const EDGES=[['query','norm'],['norm','bm25'],['norm','vec'],['bm25','rrf'],['vec','rrf'],['rrf','rr'],['rr','guard'],['guard','answer']];
+const lane=$('#lane');
+const cols=[...Array(7)].map(()=>{const d=document.createElement('div');d.className='col';lane.appendChild(d);return d});
+NODES.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='node';b.id='n-'+n.id;b.innerHTML=`<span class="led"></span><span class="t">${n.t}</span><span class="s">${n.s}</span><span class="m"><span class="a">—</span><span class="b"></span></span>`;b.onclick=()=>{S.sel=n.id;renderSel();inspect()};cols[n.col].appendChild(b)});
+const svg=$('#wires');
+const drawWires=()=>{const L=lane.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${L.width} ${L.height}`);svg.innerHTML=EDGES.map(([a,b])=>{const A=$('#n-'+a).getBoundingClientRect(),B=$('#n-'+b).getBoundingClientRect();const x1=A.right-L.left,y1=A.top+A.height/2-L.top,x2=B.left-L.left,y2=B.top+B.height/2-L.top,mx=(x1+x2)/2;const d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;return`<path class="wire" d="${d}"/><path class="flow" data-e="${a}-${b}" d="${d}"/>`}).join('')};
+const wiresRO=new ResizeObserver(drawWires);wiresRO.observe(lane);
+const setNode=(id,cls,a,b)=>{const el=$('#n-'+id);el.classList.remove('run','done','blocked');if(cls)el.classList.add(cls);if(a!==undefined)el.querySelector('.a').textContent=a;if(b!==undefined)el.querySelector('.b').textContent=b};
+const flow=(on,ids)=>svg.querySelectorAll('path.flow').forEach(p=>p.classList.toggle('on',on&&ids.some(i=>p.dataset.e.startsWith(i+'-'))));
+const renderSel=()=>NODES.forEach(n=>$('#n-'+n.id).classList.toggle('sel',S.sel===n.id));
+const renderOff=()=>{const p=P();$('#n-bm25').classList.toggle('off',!p.bm25);$('#n-vec').classList.toggle('off',!p.vec);$('#n-rr').classList.toggle('off',!p.rr)};
+
+/* run */
+let runId=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+const run=async()=>{
+  const my=++runId,p=P(),q=$('#q').value.trim();if(!q)return;
+  NODES.forEach(n=>setNode(n.id,'','—',''));renderOff();
+  $('#status').textContent='Running…';
+  const R={q,p,t:{}};let t=performance.now();
+  const tick=k=>{const n=performance.now();R.t[k]=n-t;t=n};
+  setNode('query','done',q.split(/\s+/).length+' words','');tick('query');
+  await sleep(160);if(my!==runId)return;t=performance.now();
+  R.all=tok(q);R.qt=[...new Set(terms(q))];tick('norm');
+  setNode('norm','done',R.qt.length+' terms',R.t.norm.toFixed(2)+'ms');flow(true,['norm']);
+  await sleep(260);if(my!==runId)return;t=performance.now();
+  R.bm=p.bm25?bm25(R.qt,p.topk):[];tick('bm25');
+  R.vs=p.vec?vsearch(q,p.topk):[];tick('vec');
+  setNode('bm25',p.bm25?'done':'',p.bm25?R.bm.length+' hits':'off',p.bm25?R.t.bm25.toFixed(2)+'ms':'');
+  setNode('vec',p.vec?'done':'',p.vec?R.vs.length+' hits':'off',p.vec?R.t.vec.toFixed(2)+'ms':'');
+  flow(true,['bm25','vec']);await sleep(300);if(my!==runId)return;t=performance.now();
+  R.fused=rrf([R.bm,R.vs],p.rrfk);tick('rrf');
+  setNode('rrf','done',R.fused.length+' unique',R.t.rrf.toFixed(2)+'ms');flow(true,['rrf']);
+  await sleep(260);if(my!==runId)return;t=performance.now();
+  R.ranked=p.rr?rerank(R.qt,q,R.fused):R.fused.map(x=>({...x,rr:null}));tick('rr');
+  setNode('rr',p.rr?'done':'',p.rr?'top '+Math.min(p.ctxn,R.ranked.length):'off',p.rr?R.t.rr.toFixed(2)+'ms':'');flow(true,['rr']);
+  await sleep(260);if(my!==runId)return;t=performance.now();
+  R.ctx=R.ranked.slice(0,p.ctxn);
+  const top=R.ctx[0];R.conf=top?(p.rr?top.rr:Math.min(1,top.s*p.rrfk/2)):0;
+  R.pass=R.conf>=p.guard&&R.ctx.length>0;tick('guard');
+  setNode('guard',R.pass?'done':'blocked',(R.conf*100|0)+'% evidence',R.pass?'pass':'blocked');flow(true,['guard']);
+  await sleep(260);if(my!==runId)return;t=performance.now();
+  R.ans=R.pass?compose(R.qt,R.ctx):[];tick('answer');
+  setNode('answer',R.ans.length?'done':'blocked',R.ans.length?R.ans.length+' sentences':'no answer','');
+  flow(false,[]);
+  const tot=Object.values(R.t).reduce((a,b)=>a+b,0);
+  $('#status').textContent=R.pass?'Done · answer grounded in '+R.ctx.length+' chunk'+(R.ctx.length>1?'s':''):'Done · guard blocked an ungrounded answer';
+  $('#total').textContent='compute '+tot.toFixed(1)+' ms';
+  S.run=R;inspect();
+};
+
+/* inspector */
+const hl=(text,qt)=>esc(text).replace(/[A-Za-z0-9][A-Za-z0-9.+#-]*/g,w=>qt.includes(stem(w.toLowerCase()))?`<mark>${w}</mark>`:w);
+const rowList=(list,qt,fmt,max)=>{const m=Math.max(1e-9,...list.map(x=>fmt(x)[1]));return list.length?`<div class="rows">${list.map((x,i)=>{const[label,v,extra]=fmt(x);return`<div class="row"><span class="rk">#${i+1}</span><div class="tx"><b>${esc(x.c.title)}</b> · chunk ${x.c.id}<br>${hl(x.c.text,qt)}${extra||''}<div class="bar"><i style="width:${(v/m*100).toFixed(0)}%"></i></div></div><span class="sc">${label}</span></div>`}).join('')}</div>`:'<p class="empty">No results at this stage.</p>'};
+const INFO={
+ query:['Query','The question exactly as typed.'],
+ norm:['Normalize','Lower-cased, split into tokens, stopwords dropped and light stemming applied. These terms drive keyword search and re-ranking.'],
+ bm25:['BM25 keyword search','Okapi BM25 (k1 1.5, b 0.75) scores chunks by term frequency, inverse document frequency and length. Great for exact names like Kafka or FastAPI.'],
+ vec:['Vector search','Each chunk becomes a 1,024-dimension hashed TF-IDF vector over words and character trigrams; the query is matched by cosine similarity. Catches partial and fuzzy matches.'],
+ rrf:['Reciprocal rank fusion','Merges both rankings by position, not raw score: score = Σ 1 / (k + rank). Chunks found by both retrievers rise to the top.'],
+ rr:['Re-ranker','Re-scores the fused candidates against the full query: share of query terms covered, weighted so rare words count more, plus phrase proximity. Only the best few go to the answer step.'],
+ guard:['Grounding guard','If the best chunk does not cover enough of the question, the pipeline refuses instead of guessing. Raise the threshold to make it stricter.'],
+ answer:['Answer','Extractive answer: the sentences from the context chunks that best match the question, each cited back to its chunk.']
+};
+const inspect=()=>{
+  const R=S.run,id=S.sel,[h,why]=INFO[id];let body='';
+  if(!R){$('#ins').innerHTML=`<h2>${h}</h2><p class="why">${why}</p><p class="empty">Run the pipeline to see output.</p>`;return}
+  const qt=R.qt;
+  if(id==='query')body=`<div class="answer">${esc(R.q)}</div>`;
+  if(id==='norm')body=`<div class="toks">${R.all.map(w=>{const keep=!STOP.has(w);return`<span class="${keep?'':'x'}">${esc(keep?stem(w):w)}</span>`}).join('')}</div>`;
+  if(id==='bm25')body=R.p.bm25?rowList(R.bm,qt,x=>[x.s.toFixed(2),x.s]):'<p class="empty">BM25 is switched off in settings.</p>';
+  if(id==='vec')body=R.p.vec?rowList(R.vs,qt,x=>[x.s.toFixed(3),x.s]):'<p class="empty">Vector search is switched off in settings.</p>';
+  if(id==='rrf')body=rowList(R.fused.slice(0,10),qt,x=>[x.s.toFixed(4),x.s,`<br><span class="small mono">BM25 rank ${x.ranks[0]??'–'} · vector rank ${x.ranks[1]??'–'}</span>`]);
+  if(id==='rr')body=R.p.rr?rowList(R.ranked.slice(0,8),qt,x=>[(x.rr*100|0)+'%',x.rr]):'<p class="empty">Re-ranker is off; fused order is used as is.</p>';
+  if(id==='guard')body=`<div class="answer">Best evidence covers <b>${(R.conf*100|0)}%</b> of the question; threshold is <b>${(R.p.guard*100|0)}%</b>. ${R.pass?'<span style="color:var(--ok)">Passed</span>: the answer step may use the context.':'<span style="color:var(--bad)">Blocked</span>: not enough grounding, so no answer is generated.'}</div>`;
+  if(id==='answer'){
+    body=R.ans.length?`<div class="answer">${R.ans.map(a=>`${hl(a.s,qt)}<sup data-c="${R.ctx[a.ci].c.id}" title="${esc(R.ctx[a.ci].c.title)}">[${a.ci+1}]</sup>`).join(' ')}</div><p class="small" style="margin-top:12px">Sources: ${R.ctx.map((x,i)=>`[${i+1}] ${esc(x.c.title)} · chunk ${x.c.id}`).join(' · ')}</p>`
+      :`<div class="answer">I can't answer that from these documents. <span class="small">The grounding guard found too little evidence${R.ctx[0]?'; closest match was “'+esc(R.ctx[0].c.title)+'”':''}.</span></div>`;
+  }
+  $('#ins').innerHTML=`<h2>${h}</h2><p class="why">${why}</p>${body}`;
+  $('#insCap').innerHTML=`Inspector<span>${esc(h)}${R.t[id==='norm'?'norm':id]!=null?' · '+R.t[id].toFixed(2)+' ms':''}</span>`;
+};
+$('#ins').addEventListener('click',e=>{const s=e.target.closest('sup');if(s){S.sel='rr';renderSel();inspect()}});
+
+/* controls */
+const outs=['chunk','overlap','topk','rrfk','ctxn','guard'];
+const showOut=()=>outs.forEach(k=>{const v=$('#'+k).value;$('#'+k+'O').textContent=k==='guard'?(v*100|0)+'%':v});
+let deb;
+outs.forEach(k=>$('#'+k).addEventListener('input',()=>{showOut();clearTimeout(deb);deb=setTimeout(()=>{if(k==='chunk'||k==='overlap')buildIndex();run()},250)}));
+['useBm25','useVec','useRr'].forEach(k=>$('#'+k).addEventListener('change',()=>{if(!$('#useBm25').checked&&!$('#useVec').checked){$('#'+(k==='useBm25'?'useVec':'useBm25')).checked=true}run()}));
+$('#ask').addEventListener('submit',e=>{e.preventDefault();S.sel='answer';renderSel();run()});
+$('#chips').innerHTML=ASK.map(a=>`<button type="button">${esc(a)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#q').value=b.textContent;S.sel='answer';renderSel();run()});
+const load=txt=>{S.docs=parseDocs(txt);buildIndex()};
+$('#reindex').onclick=()=>{load($('#corpus').value);run()};
+$('#reset').onclick=()=>{$('#corpus').value=SAMPLE;load(SAMPLE);$('#q').value=ASK[0];run()};
+
+$('#corpus').value=SAMPLE;showOut();load(SAMPLE);renderSel();renderOff();drawWires();inspect();run();
+}
+</script>
+</body>
+</html>
