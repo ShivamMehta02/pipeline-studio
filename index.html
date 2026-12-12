@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RAG Pipeline Studio</title>
-<meta name="claude:search" content="An interactive retrieval-augmented generation pipeline that runs entirely in the browser. Type a question and watch it flow through chunking, BM25 and vector search, rank fusion, re-ranking, a grounding guard and a cited answer; click any stage to inspect its output and tune its settings. Dark tactile node-graph studio.">
-<meta name="description" content="A working RAG pipeline in your browser: hybrid BM25 + vector search, reciprocal rank fusion, re-ranking and a grounded, cited answer. Built by Shivam Mehta.">
+<meta name="claude:search" content="An interactive retrieval-augmented generation pipeline that runs entirely in the browser. Type a question and watch it flow through chunking, sparse BM25 and dense embedding search, rank fusion, re-ranking, a grounding guard and a cited answer; click any stage to inspect its output and tune its settings. Dark tactile node-graph studio.">
+<meta name="description" content="A working RAG pipeline in your browser: hybrid sparse BM25 + dense MiniLM retrieval, reciprocal rank fusion, cross-encoder or Cohere re-ranking and a grounded, cited answer. Built by Shivam Mehta.">
 <meta property="og:title" content="RAG Pipeline Studio · Shivam Mehta">
 <meta property="og:description" content="Ask a question and watch a hybrid-search RAG pipeline run, stage by stage, in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%231c1c1e%22/%3E%3Ccircle cx=%2220%22 cy=%2232%22 r=%227%22 fill=%22%238b7cf6%22/%3E%3Ccircle cx=%2244%22 cy=%2220%22 r=%226%22 fill=%22%23ececee%22/%3E%3Ccircle cx=%2244%22 cy=%2244%22 r=%226%22 fill=%22%23ececee%22/%3E%3Cpath d=%22M26 30 38 22M26 34 38 42%22 stroke=%22%23ececee%22 stroke-width=%223%22/%3E%3C/svg%3E">
@@ -108,6 +108,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .sep{height:1px;background:var(--line)}
 textarea{width:100%;min-height:150px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--deep);font:13px/1.5 "JetBrains Mono",monospace;resize:vertical;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
 .small{font-size:12.5px;color:var(--mute)}
+select.sel,.keyin{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--deep);font-size:14px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.keyin{font-family:"JetBrains Mono",monospace;font-size:16px}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap}
 .btnrow .btn{min-height:38px;padding:0 14px;font-size:13px}
 footer{color:var(--mute);font-size:13px;padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
@@ -125,7 +127,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;display:flex;justify
   <header>
     <div>
       <h1>RAG Pipeline Studio</h1>
-      <p>A working retrieval pipeline running entirely in your browser. Ask a question about my experience, or paste your own documents, and watch it flow through hybrid search, rank fusion, re-ranking and a grounding guard to a cited answer.</p>
+      <p>A working retrieval pipeline running entirely in your browser. Ask a question about my experience, or paste your own documents, and watch it flow through hybrid retrieval (sparse BM25 + dense embeddings), rank fusion, a cross-encoder or Cohere re-ranker and a grounding guard to a cited answer.</p>
     </div>
     <span class="hand">click any stage to look inside ↓</span>
   </header>
@@ -160,9 +162,13 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;display:flex;justify
         <div class="knob"><label for="ctxn">Chunks sent to answer<output id="ctxnO"></output></label><input type="range" id="ctxn" min="1" max="6" value="3"></div>
         <div class="knob"><label for="guard">Grounding threshold<output id="guardO"></output></label><input type="range" id="guard" min="0" max="0.9" step="0.05" value="0.3"></div>
         <div class="sep"></div>
-        <div class="sw"><label for="useBm25">BM25 keyword search</label><input type="checkbox" id="useBm25" checked></div>
-        <div class="sw"><label for="useVec">Vector search</label><input type="checkbox" id="useVec" checked></div>
+        <div class="sw"><label for="useBm25">Sparse · BM25</label><input type="checkbox" id="useBm25" checked></div>
+        <div class="sw"><label for="useVec">Dense · all-MiniLM-L6-v2</label><input type="checkbox" id="useVec" checked></div>
+        <p class="small mono" style="margin:-8px 0 0">model: <span id="m-dense">waiting…</span></p>
         <div class="sw"><label for="useRr">Re-ranker</label><input type="checkbox" id="useRr" checked></div>
+        <div class="knob"><label for="rrMode">Re-ranker model</label><select id="rrMode" class="sel"><option value="ce">ms-marco-MiniLM-L-6-v2 · in browser, free</option><option value="cohere">Cohere rerank-v3.5 · your API key</option></select></div>
+        <p class="small mono" style="margin:-8px 0 0">cross-encoder: <span id="m-ce">waiting…</span></p>
+        <div id="coRow" class="knob" hidden><label for="coKey">Cohere API key</label><input type="password" id="coKey" class="keyin" placeholder="paste a trial or production key" autocomplete="off" spellcheck="false"><div class="btnrow"><button class="btn" type="button" id="coClear">Forget key</button></div><p class="small" style="margin:0">Your key stays in this browser tab (session storage) and is sent only to api.cohere.com. Get a free trial key at dashboard.cohere.com.</p></div>
         <div class="sep"></div>
         <h3>Corpus</h3>
         <p class="small" id="corpusInfo"></p>
@@ -175,7 +181,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;display:flex;justify
   </div>
 
   <footer>
-    <span>Runs 100% client-side, no API keys. Vector search uses hashed TF-IDF vectors as a lightweight stand-in for neural embeddings; the re-ranker is a lexical cross-scorer standing in for a cross-encoder.</span>
+    <span>Runs client-side on GitHub Pages. Sparse: BM25. Dense: all-MiniLM-L6-v2 (384-d) via transformers.js. Hybrid: reciprocal rank fusion. Re-rank: ms-marco cross-encoder in the browser, or Cohere rerank-v3.5 with your key. Models download once (~45 MB) and are cached.</span>
     <span>Built by <a href="https://portfolio-51ar356.vercel.app/">Shivam Mehta</a></span>
   </footer>
 </main>
@@ -222,44 +228,58 @@ const tok=t=>(t.toLowerCase().match(/[a-z0-9][a-z0-9.+#-]*[a-z0-9+#]|[a-z0-9]/g)
 const terms=t=>tok(t).filter(w=>!STOP.has(w)).map(stem);
 
 /* state */
-let S={docs:[],chunks:[],bm:null,vec:null,run:null,sel:'answer'};
-const P=()=>({chunk:+$('#chunk').value,overlap:+$('#overlap').value,topk:+$('#topk').value,rrfk:+$('#rrfk').value,ctxn:+$('#ctxn').value,guard:+$('#guard').value,bm25:$('#useBm25').checked,vec:$('#useVec').checked,rr:$('#useRr').checked});
+let S={docs:[],chunks:[],bm:null,run:null,sel:'answer',emb:null,ce:null,ceTok:null,T:null,dense:'loading',ceState:'loading',embedded:false};
+const P=()=>({chunk:+$('#chunk').value,overlap:+$('#overlap').value,topk:+$('#topk').value,rrfk:+$('#rrfk').value,ctxn:+$('#ctxn').value,guard:+$('#guard').value,bm25:$('#useBm25').checked,vec:$('#useVec').checked,rr:$('#useRr').checked,mode:$('#rrMode').value,key:$('#coKey').value.trim()});
 
-/* index */
+/* models: all-MiniLM-L6-v2 (dense, 384-d) and ms-marco-MiniLM-L-6-v2 (cross-encoder), via transformers.js in the browser */
+const TJS='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6';
+const prog={};
+const progFn=tag=>p=>{if(p.status==='progress'&&p.total){prog[tag+p.file]=[p.loaded,p.total];const all=Object.entries(prog).filter(([k])=>k.startsWith(tag));const l=all.reduce((a,[,v])=>a+v[0],0),t=all.reduce((a,[,v])=>a+v[1],0);setModelMsg(tag,`downloading ${(l/1048576).toFixed(1)} / ${(t/1048576).toFixed(1)} MB`)}};
+const setModelMsg=(tag,msg)=>{$('#m-'+tag).textContent=msg};
+const loadModels=async()=>{
+  try{S.T=await import(TJS);S.T.env.allowLocalModels=false}catch(e){S.dense='failed';S.ceState='failed';setModelMsg('dense','could not load transformers.js');setModelMsg('ce','could not load transformers.js');return}
+  const d=(async()=>{try{S.emb=await S.T.pipeline('feature-extraction','Xenova/all-MiniLM-L6-v2',{progress_callback:progFn('dense'),dtype:'q8'});S.dense='ready';setModelMsg('dense','ready · 384-d');await embedChunks()}catch(e){S.dense='failed';setModelMsg('dense','failed: '+e.message)}})();
+  const c=(async()=>{try{S.ceTok=await S.T.AutoTokenizer.from_pretrained('Xenova/ms-marco-MiniLM-L-6-v2');S.ce=await S.T.AutoModelForSequenceClassification.from_pretrained('Xenova/ms-marco-MiniLM-L-6-v2',{progress_callback:progFn('ce'),dtype:'q8'});S.ceState='ready';setModelMsg('ce','ready')}catch(e){S.ceState='failed';setModelMsg('ce','failed: '+e.message)}})();
+  await Promise.all([d,c]);
+};
+const embed=async texts=>{const out=await S.emb(texts,{pooling:'mean',normalize:true});return out.tolist().map(a=>Float32Array.from(a))};
+const embedChunks=async()=>{if(S.dense!=='ready')return;S.embedded=false;const t0=performance.now();const vs=await embed(S.chunks.map(c=>c.title+'. '+c.text));S.chunks.forEach((c,i)=>c.e=vs[i]);S.embedded=true;S.embedMs=performance.now()-t0;info()};
+const waitFor=async(cond,ms=60000)=>{const t0=Date.now();while(!cond()){if(Date.now()-t0>ms)return false;await new Promise(r=>setTimeout(r,150))}return true};
+
+/* index (BM25 is synchronous; dense vectors are filled in by embedChunks) */
 const parseDocs=txt=>txt.split(/\n\s*---\s*\n/).map(s=>s.trim()).filter(Boolean).map((s,i)=>{const [t,...b]=s.split('\n');return{id:i,title:t.trim(),body:b.join(' ').trim()||t}});
 const chunkDocs=(docs,size,ov)=>{const out=[];const step=Math.max(5,size-Math.min(ov,size-5));docs.forEach(d=>{const w=d.body.split(/\s+/);for(let s=0;s<w.length;s+=step){out.push({id:out.length,doc:d.id,title:d.title,text:w.slice(s,s+size).join(' ')});if(s+size>=w.length)break}});return out};
-const DIM=1024;
-const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%DIM};
-const feats=t=>{const f=[];terms(t).forEach(w=>{f.push('w:'+w);const p='#'+w+'#';for(let i=0;i<p.length-2;i++)f.push('c:'+p.slice(i,i+3))});return f};
+const info=()=>{$('#corpusInfo').textContent=`${S.docs.length} documents · ${S.chunks.length} chunks · BM25 in ${S.indexMs.toFixed(1)} ms`+(S.embedded?` · embedded in ${S.embedMs.toFixed(0)} ms`:S.dense==='ready'?' · embedding…':'')};
 const buildIndex=()=>{
   const t0=performance.now(),p=P();
   S.chunks=chunkDocs(S.docs,p.chunk,p.overlap);
-  const N=S.chunks.length,df={},vdf={};let tl=0;
-  S.chunks.forEach(c=>{c.terms=terms(c.text);tl+=c.terms.length;new Set(c.terms).forEach(w=>df[w]=(df[w]||0)+1);c.f=feats(c.text);new Set(c.f).forEach(f=>vdf[f]=(vdf[f]||0)+1)});
+  const N=S.chunks.length,df={};let tl=0;
+  S.chunks.forEach(c=>{c.terms=terms(c.text);tl+=c.terms.length;new Set(c.terms).forEach(w=>df[w]=(df[w]||0)+1)});
   S.bm={df,N,avg:tl/Math.max(1,N)};
-  const vecOf=fs=>{const v=new Float32Array(DIM),tf={};fs.forEach(f=>tf[f]=(tf[f]||0)+1);for(const f in tf){const idf=Math.log(1+N/(1+(vdf[f]||0)));v[hash(f)]+=(1+Math.log(tf[f]))*idf}let n=0;for(const x of v)n+=x*x;n=Math.sqrt(n)||1;for(let i=0;i<DIM;i++)v[i]/=n;return v};
-  S.chunks.forEach(c=>c.v=vecOf(c.f));
-  S.vec={vecOf};
-  S.indexMs=performance.now()-t0;
-  $('#corpusInfo').textContent=`${S.docs.length} documents · ${N} chunks · indexed in ${S.indexMs.toFixed(1)} ms`;
+  S.indexMs=performance.now()-t0;S.embedded=false;info();
+  return embedChunks();
 };
 
 /* pipeline stages */
 const bm25=(qt,k)=>{const {df,N,avg}=S.bm,k1=1.5,b=.75;return S.chunks.map(c=>{let s=0;const tf={};c.terms.forEach(w=>tf[w]=(tf[w]||0)+1);qt.forEach(w=>{if(!tf[w])return;const idf=Math.log(1+(N-df[w]+.5)/(df[w]+.5));s+=idf*tf[w]*(k1+1)/(tf[w]+k1*(1-b+b*c.terms.length/avg))});return{c,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k)};
-const vsearch=(q,k)=>{const qv=S.vec.vecOf(feats(q));return S.chunks.map(c=>{let s=0;for(let i=0;i<DIM;i++)s+=qv[i]*c.v[i];return{c,s}}).filter(x=>x.s>.02).sort((a,b)=>b.s-a.s).slice(0,k)};
+const dense=async(q,k)=>{const [qv]=await embed([q]);return S.chunks.map(c=>{let s=0;for(let i=0;i<qv.length;i++)s+=qv[i]*c.e[i];return{c,s}}).sort((a,b)=>b.s-a.s).slice(0,k)};
 const rrf=(lists,k)=>{const m=new Map();lists.forEach((l,li)=>l.forEach((x,r)=>{const e=m.get(x.c.id)||{c:x.c,s:0,ranks:[null,null]};e.s+=1/(k+r+1);e.ranks[li]=r+1;m.set(x.c.id,e)}));return[...m.values()].sort((a,b)=>b.s-a.s)};
-const rerank=(qt,q,cands)=>{const ql=q.toLowerCase(),qs=new Set(qt);return cands.map(x=>{const ct=x.c.terms,cs=new Set(ct);const {df,N}=S.bm,idf=w=>Math.log(1+(N+1)/((df[w]||0)+.5));let hit=0,all=0;qs.forEach(w=>{all+=idf(w);if(cs.has(w))hit+=idf(w)});const cov=all?hit/all:0;let bi=0;for(let i=0;i<qt.length-1;i++){if(x.c.text.toLowerCase().includes(qt[i])&&ct.join(' ').includes(qt[i]+' '+qt[i+1]))bi++}const prox=qt.length>1?bi/(qt.length-1):0;const s=Math.min(1,.75*cov+.25*prox);return{...x,rr:s}}).sort((a,b)=>b.rr-a.rr)};
+const sig=x=>1/(1+Math.exp(-x));
+const lexCov=(qt,c)=>{const {df,N}=S.bm,idf=w=>Math.log(1+(N+1)/((df[w]||0)+.5)),cs=new Set(c.terms);let hit=0,all=0;new Set(qt).forEach(w=>{all+=idf(w);if(cs.has(w))hit+=idf(w)});return all?hit/all:0};
+const RR_MAX=12;
+const ceRerank=async(q,cands)=>{if(!cands.length)return[];const inp=S.ceTok(cands.map(()=>q),{text_pair:cands.map(x=>x.c.text),padding:true,truncation:true});const {logits}=await S.ce(inp);const v=logits.tolist().map(r=>sig(r[0]));return cands.map((x,i)=>({...x,rr:v[i]})).sort((a,b)=>b.rr-a.rr)};
+const cohereRerank=async(q,cands,key)=>{if(!cands.length)return[];const r=await fetch('https://api.cohere.com/v2/rerank',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'rerank-v3.5',query:q,documents:cands.map(x=>x.c.title+'. '+x.c.text),top_n:cands.length})});if(!r.ok){let m='HTTP '+r.status;try{m+=': '+((await r.json()).message||'')}catch(e){}throw new Error(m)}const j=await r.json();return j.results.map(o=>({...cands[o.index],rr:o.relevance_score}))};
 const sentences=t=>t.match(/[^.!?]+[.!?]?/g)||[t];
-const compose=(qt,ctx)=>{const qs=new Set(qt);const sc=[];ctx.forEach((x,ci)=>sentences(x.c.text).forEach(s=>{const st=new Set(terms(s));let h=0;qs.forEach(w=>{if(st.has(w))h++});if(h&&s.trim().split(/\s+/).length>3)sc.push({s:s.trim(),h,ci})}));sc.sort((a,b)=>b.h-a.h||a.ci-b.ci);const pick=[];sc.forEach(x=>{if(pick.length<3&&!pick.some(p=>p.s===x.s))pick.push(x)});return pick};
+const compose=(qt,ctx)=>{const qs=new Set(qt);const sc=[];ctx.forEach((x,ci)=>sentences(x.c.text).forEach(s=>{const st=new Set(terms(s));let h=0;qs.forEach(w=>{if(st.has(w))h++});if(h&&s.trim().split(/\s+/).length>3)sc.push({s:s.trim(),h,ci})}));sc.sort((a,b)=>b.h-a.h||a.ci-b.ci);const pick=[];sc.forEach(x=>{if(pick.length<3&&!pick.some(p=>p.s===x.s))pick.push(x)});if(!pick.length&&ctx[0])pick.push({s:sentences(ctx[0].c.text)[0].trim(),ci:0});return pick};
 
 /* graph */
 const NODES=[
  {id:'query',t:'Query',s:'raw question',col:0},
  {id:'norm',t:'Normalize',s:'tokens, stopwords, stems',col:1},
- {id:'bm25',t:'BM25',s:'keyword search',col:2,row:0},
- {id:'vec',t:'Vector search',s:'cosine similarity',col:2,row:1},
- {id:'rrf',t:'RRF fusion',s:'merge rankings',col:3},
- {id:'rr',t:'Re-rank',s:'cross-scoring',col:4},
+ {id:'bm25',t:'Sparse · BM25',s:'keyword relevance',col:2},
+ {id:'vec',t:'Dense · MiniLM',s:'384-d embeddings',col:2},
+ {id:'rrf',t:'RRF fusion',s:'hybrid merge',col:3},
+ {id:'rr',t:'Re-rank',s:'cross-encoder',col:4},
  {id:'guard',t:'Grounding guard',s:'enough evidence?',col:5},
  {id:'answer',t:'Answer',s:'cited sentences',col:6}
 ];
@@ -273,7 +293,8 @@ const wiresRO=new ResizeObserver(drawWires);wiresRO.observe(lane);
 const setNode=(id,cls,a,b)=>{const el=$('#n-'+id);el.classList.remove('run','done','blocked');if(cls)el.classList.add(cls);if(a!==undefined)el.querySelector('.a').textContent=a;if(b!==undefined)el.querySelector('.b').textContent=b};
 const flow=(on,ids)=>svg.querySelectorAll('path.flow').forEach(p=>p.classList.toggle('on',on&&ids.some(i=>p.dataset.e.startsWith(i+'-'))));
 const renderSel=()=>NODES.forEach(n=>$('#n-'+n.id).classList.toggle('sel',S.sel===n.id));
-const renderOff=()=>{const p=P();$('#n-bm25').classList.toggle('off',!p.bm25);$('#n-vec').classList.toggle('off',!p.vec);$('#n-rr').classList.toggle('off',!p.rr)};
+const rrName=p=>p.mode==='cohere'?'Cohere rerank-v3.5':'ms-marco cross-encoder';
+const renderOff=()=>{const p=P();$('#n-bm25').classList.toggle('off',!p.bm25);$('#n-vec').classList.toggle('off',!p.vec);$('#n-rr').classList.toggle('off',!p.rr);$('#n-rr .s').textContent=p.mode==='cohere'?'Cohere rerank-v3.5':'ms-marco cross-encoder';$('#coRow').hidden=p.mode!=='cohere'};
 
 /* run */
 let runId=0;
@@ -281,50 +302,71 @@ const sleep=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
 const run=async()=>{
   const my=++runId,p=P(),q=$('#q').value.trim();if(!q)return;
   NODES.forEach(n=>setNode(n.id,'','—',''));renderOff();
-  $('#status').textContent='Running…';
-  const R={q,p,t:{}};let t=performance.now();
-  const tick=k=>{const n=performance.now();R.t[k]=n-t;t=n};
-  setNode('query','done',q.split(/\s+/).length+' words','');tick('query');
-  await sleep(160);if(my!==runId)return;t=performance.now();
-  R.all=tok(q);R.qt=[...new Set(terms(q))];tick('norm');
-  setNode('norm','done',R.qt.length+' terms',R.t.norm.toFixed(2)+'ms');flow(true,['norm']);
-  await sleep(260);if(my!==runId)return;t=performance.now();
-  R.bm=p.bm25?bm25(R.qt,p.topk):[];tick('bm25');
-  R.vs=p.vec?vsearch(q,p.topk):[];tick('vec');
-  setNode('bm25',p.bm25?'done':'',p.bm25?R.bm.length+' hits':'off',p.bm25?R.t.bm25.toFixed(2)+'ms':'');
-  setNode('vec',p.vec?'done':'',p.vec?R.vs.length+' hits':'off',p.vec?R.t.vec.toFixed(2)+'ms':'');
-  flow(true,['bm25','vec']);await sleep(300);if(my!==runId)return;t=performance.now();
-  R.fused=rrf([R.bm,R.vs],p.rrfk);tick('rrf');
+  const R={q,p,t:{},err:null};
+  setNode('query','done',q.split(/\s+/).length+' words','');
+  R.all=tok(q);R.qt=[...new Set(terms(q))];
+  setNode('norm','done',R.qt.length+' terms','');flow(true,['norm']);
+  await sleep(200);if(my!==runId)return;
+  let t=performance.now();
+  R.bm=p.bm25?bm25(R.qt,p.topk):[];R.t.bm25=performance.now()-t;
+  setNode('bm25',p.bm25?'done':'',p.bm25?R.bm.length+' hits':'off',p.bm25?R.t.bm25.toFixed(1)+'ms':'');
+  R.vs=[];
+  if(p.vec){
+    if(S.dense==='failed'){setNode('vec','blocked','model failed','');R.denseSkipped=true}
+    else{
+      if(!S.embedded){setNode('vec','run','loading model','');$('#status').textContent='Loading the embedding model (first run only)…';await waitFor(()=>S.embedded||S.dense==='failed');if(my!==runId)return}
+      if(S.embedded){t=performance.now();R.vs=await dense(q,p.topk);R.t.vec=performance.now()-t;if(my!==runId)return;setNode('vec','done',R.vs.length+' hits',R.t.vec.toFixed(1)+'ms')}
+      else{setNode('vec','blocked','model failed','');R.denseSkipped=true}
+    }
+  }else setNode('vec','','off','');
+  flow(true,['bm25','vec']);await sleep(250);if(my!==runId)return;
+  t=performance.now();R.fused=rrf([R.bm,R.vs],p.rrfk);R.t.rrf=performance.now()-t;
   setNode('rrf','done',R.fused.length+' unique',R.t.rrf.toFixed(2)+'ms');flow(true,['rrf']);
-  await sleep(260);if(my!==runId)return;t=performance.now();
-  R.ranked=p.rr?rerank(R.qt,q,R.fused):R.fused.map(x=>({...x,rr:null}));tick('rr');
-  setNode('rr',p.rr?'done':'',p.rr?'top '+Math.min(p.ctxn,R.ranked.length):'off',p.rr?R.t.rr.toFixed(2)+'ms':'');flow(true,['rr']);
-  await sleep(260);if(my!==runId)return;t=performance.now();
+  await sleep(200);if(my!==runId)return;
+  R.rrUsed=null;
+  if(p.rr&&R.fused.length){
+    try{
+      if(p.mode==='cohere'){
+        if(!p.key)throw new Error('add your Cohere API key in settings');
+        setNode('rr','run','calling Cohere','');t=performance.now();R.ranked=[...await cohereRerank(q,R.fused.slice(0,RR_MAX),p.key),...R.fused.slice(RR_MAX).map(x=>({...x,rr:0}))];R.rrUsed='cohere';
+      }else{
+        if(S.ceState!=='ready'){setNode('rr','run','loading model','');$('#status').textContent='Loading the cross-encoder (first run only)…';await waitFor(()=>S.ceState!=='loading');if(S.ceState!=='ready')throw new Error('cross-encoder failed to load')}
+        t=performance.now();R.ranked=[...await ceRerank(q,R.fused.slice(0,RR_MAX)),...R.fused.slice(RR_MAX).map(x=>({...x,rr:0}))];R.rrUsed='ce';
+      }
+      R.t.rr=performance.now()-t;
+    }catch(e){R.err=e.message;R.ranked=R.fused.map(x=>({...x,rr:null}))}
+  }else R.ranked=R.fused.map(x=>({...x,rr:null}));
+  if(my!==runId)return;
+  setNode('rr',R.rrUsed?'done':R.err?'blocked':'',R.rrUsed?'top '+Math.min(p.ctxn,R.ranked.length):R.err?'error':'off',R.rrUsed?R.t.rr.toFixed(0)+'ms':'');flow(true,['rr']);
+  await sleep(200);if(my!==runId)return;
   R.ctx=R.ranked.slice(0,p.ctxn);
-  const top=R.ctx[0];R.conf=top?(p.rr?top.rr:Math.min(1,top.s*p.rrfk/2)):0;
-  R.pass=R.conf>=p.guard&&R.ctx.length>0;tick('guard');
-  setNode('guard',R.pass?'done':'blocked',(R.conf*100|0)+'% evidence',R.pass?'pass':'blocked');flow(true,['guard']);
-  await sleep(260);if(my!==runId)return;t=performance.now();
-  R.ans=R.pass?compose(R.qt,R.ctx):[];tick('answer');
+  const top=R.ctx[0];
+  R.rel=!top?0:top.rr!=null?top.rr:Math.min(1,top.s*(p.rrfk+1)/2);
+  R.cov=Math.max(0,...R.ctx.map(x=>lexCov(R.qt,x.c)));
+  R.conf=Math.max(R.rel,R.cov);
+  R.pass=!!top&&R.conf>=p.guard;
+  setNode('guard',R.pass?'done':'blocked',(R.conf*100).toFixed(0)+'% evidence',R.pass?'pass':'blocked');flow(true,['guard']);
+  await sleep(200);if(my!==runId)return;
+  R.ans=R.pass?compose(R.qt,R.ctx):[];
   setNode('answer',R.ans.length?'done':'blocked',R.ans.length?R.ans.length+' sentences':'no answer','');
   flow(false,[]);
-  const tot=Object.values(R.t).reduce((a,b)=>a+b,0);
-  $('#status').textContent=R.pass?'Done · answer grounded in '+R.ctx.length+' chunk'+(R.ctx.length>1?'s':''):'Done · guard blocked an ungrounded answer';
-  $('#total').textContent='compute '+tot.toFixed(1)+' ms';
+  const tot=['bm25','vec','rrf','rr'].reduce((a,k)=>a+(R.t[k]||0),0);
+  $('#status').textContent=(R.err?'Re-ranker skipped ('+R.err+') · ':'')+(R.pass?'Answer grounded in '+R.ctx.length+' chunk'+(R.ctx.length>1?'s':''):'Guard blocked an ungrounded answer');
+  $('#total').textContent='retrieval + rerank '+tot.toFixed(0)+' ms';
   S.run=R;inspect();
 };
 
 /* inspector */
 const hl=(text,qt)=>esc(text).replace(/[A-Za-z0-9][A-Za-z0-9.+#-]*/g,w=>qt.includes(stem(w.toLowerCase()))?`<mark>${w}</mark>`:w);
-const rowList=(list,qt,fmt,max)=>{const m=Math.max(1e-9,...list.map(x=>fmt(x)[1]));return list.length?`<div class="rows">${list.map((x,i)=>{const[label,v,extra]=fmt(x);return`<div class="row"><span class="rk">#${i+1}</span><div class="tx"><b>${esc(x.c.title)}</b> · chunk ${x.c.id}<br>${hl(x.c.text,qt)}${extra||''}<div class="bar"><i style="width:${(v/m*100).toFixed(0)}%"></i></div></div><span class="sc">${label}</span></div>`}).join('')}</div>`:'<p class="empty">No results at this stage.</p>'};
+const rowList=(list,qt,fmt)=>{const m=Math.max(1e-9,...list.map(x=>fmt(x)[1]));return list.length?`<div class="rows">${list.map((x,i)=>{const[label,v,extra]=fmt(x);return`<div class="row"><span class="rk">#${i+1}</span><div class="tx"><b>${esc(x.c.title)}</b> · chunk ${x.c.id}<br>${hl(x.c.text,qt)}${extra||''}<div class="bar"><i style="width:${(Math.max(0,v)/m*100).toFixed(0)}%"></i></div></div><span class="sc">${label}</span></div>`}).join('')}</div>`:'<p class="empty">No results at this stage.</p>'};
 const INFO={
- query:['Query','The question exactly as typed.'],
- norm:['Normalize','Lower-cased, split into tokens, stopwords dropped and light stemming applied. These terms drive keyword search and re-ranking.'],
- bm25:['BM25 keyword search','Okapi BM25 (k1 1.5, b 0.75) scores chunks by term frequency, inverse document frequency and length. Great for exact names like Kafka or FastAPI.'],
- vec:['Vector search','Each chunk becomes a 1,024-dimension hashed TF-IDF vector over words and character trigrams; the query is matched by cosine similarity. Catches partial and fuzzy matches.'],
- rrf:['Reciprocal rank fusion','Merges both rankings by position, not raw score: score = Σ 1 / (k + rank). Chunks found by both retrievers rise to the top.'],
- rr:['Re-ranker','Re-scores the fused candidates against the full query: share of query terms covered, weighted so rare words count more, plus phrase proximity. Only the best few go to the answer step.'],
- guard:['Grounding guard','If the best chunk does not cover enough of the question, the pipeline refuses instead of guessing. Raise the threshold to make it stricter.'],
+ query:['Query','The question exactly as typed. Dense search and the re-ranker use it as is.'],
+ norm:['Normalize','Lower-cased, split into tokens, stopwords dropped and light stemming applied. These terms feed BM25 and highlight matches.'],
+ bm25:['Sparse retrieval · BM25','Okapi BM25 (k1 1.5, b 0.75): term frequency × inverse document frequency, normalised by chunk length. Wins on exact names like Kafka or FastAPI.'],
+ vec:['Dense retrieval · all-MiniLM-L6-v2','Every chunk is embedded into a 384-dimension vector by a sentence-transformer running in your browser (transformers.js, ONNX). The query is embedded the same way and matched by cosine similarity, so meaning matches even without shared words.'],
+ rrf:['Hybrid fusion · reciprocal rank fusion','Merges the sparse and dense rankings by position, not raw score: score = Σ 1 / (k + rank). Chunks found by both retrievers rise to the top.'],
+ rr:['Re-ranker','A cross-encoder reads the query and each of the top 12 fused candidates together and scores relevance 0 to 1. Default: ms-marco-MiniLM-L-6-v2 in your browser. With your API key: Cohere rerank-v3.5. Only the best few go to the answer step.'],
+ guard:['Grounding guard','Evidence = the higher of the re-ranker’s relevance for the top chunk and the IDF-weighted share of query keywords found in the context (rare words like “Kubernetes” count most). Below the threshold, the pipeline refuses instead of guessing.'],
  answer:['Answer','Extractive answer: the sentences from the context chunks that best match the question, each cited back to its chunk.']
 };
 const inspect=()=>{
@@ -334,33 +376,36 @@ const inspect=()=>{
   if(id==='query')body=`<div class="answer">${esc(R.q)}</div>`;
   if(id==='norm')body=`<div class="toks">${R.all.map(w=>{const keep=!STOP.has(w);return`<span class="${keep?'':'x'}">${esc(keep?stem(w):w)}</span>`}).join('')}</div>`;
   if(id==='bm25')body=R.p.bm25?rowList(R.bm,qt,x=>[x.s.toFixed(2),x.s]):'<p class="empty">BM25 is switched off in settings.</p>';
-  if(id==='vec')body=R.p.vec?rowList(R.vs,qt,x=>[x.s.toFixed(3),x.s]):'<p class="empty">Vector search is switched off in settings.</p>';
-  if(id==='rrf')body=rowList(R.fused.slice(0,10),qt,x=>[x.s.toFixed(4),x.s,`<br><span class="small mono">BM25 rank ${x.ranks[0]??'–'} · vector rank ${x.ranks[1]??'–'}</span>`]);
-  if(id==='rr')body=R.p.rr?rowList(R.ranked.slice(0,8),qt,x=>[(x.rr*100|0)+'%',x.rr]):'<p class="empty">Re-ranker is off; fused order is used as is.</p>';
-  if(id==='guard')body=`<div class="answer">Best evidence covers <b>${(R.conf*100|0)}%</b> of the question; threshold is <b>${(R.p.guard*100|0)}%</b>. ${R.pass?'<span style="color:var(--ok)">Passed</span>: the answer step may use the context.':'<span style="color:var(--bad)">Blocked</span>: not enough grounding, so no answer is generated.'}</div>`;
-  if(id==='answer'){
-    body=R.ans.length?`<div class="answer">${R.ans.map(a=>`${hl(a.s,qt)}<sup data-c="${R.ctx[a.ci].c.id}" title="${esc(R.ctx[a.ci].c.title)}">[${a.ci+1}]</sup>`).join(' ')}</div><p class="small" style="margin-top:12px">Sources: ${R.ctx.map((x,i)=>`[${i+1}] ${esc(x.c.title)} · chunk ${x.c.id}`).join(' · ')}</p>`
+  if(id==='vec')body=!R.p.vec?'<p class="empty">Dense search is switched off in settings.</p>':R.denseSkipped?'<p class="empty">The embedding model could not load, so this run used BM25 only.</p>':rowList(R.vs,qt,x=>['cos '+x.s.toFixed(3),x.s]);
+  if(id==='rrf')body=rowList(R.fused.slice(0,10),qt,x=>[x.s.toFixed(4),x.s,`<br><span class="small mono">BM25 rank ${x.ranks[0]??'–'} · dense rank ${x.ranks[1]??'–'}</span>`]);
+  if(id==='rr')body=R.err?`<div class="answer">Re-ranker skipped: ${esc(R.err)}. Fused order was used instead.</div>`:R.rrUsed?`<p class="small" style="margin:0 0 10px">Scored by <b>${R.rrUsed==='cohere'?'Cohere rerank-v3.5':'ms-marco-MiniLM-L-6-v2'}</b></p>`+rowList(R.ranked.slice(0,8),qt,x=>[(x.rr*100).toFixed(1)+'%',x.rr]):'<p class="empty">Re-ranker is off; fused order is used as is.</p>';
+  if(id==='guard')body=`<div class="answer">Re-ranker relevance <b>${(R.rel*100).toFixed(1)}%</b> · keyword coverage <b>${(R.cov*100).toFixed(0)}%</b> → evidence <b>${(R.conf*100).toFixed(1)}%</b>; threshold is <b>${(R.p.guard*100).toFixed(0)}%</b>. ${R.pass?'<span style="color:var(--ok)">Passed</span>: the answer step may use the context.':'<span style="color:var(--bad)">Blocked</span>: not enough grounding, so no answer is generated.'}</div>`;
+  if(id==='answer')body=R.ans.length?`<div class="answer">${R.ans.map(a=>`${hl(a.s,qt)}<sup title="${esc(R.ctx[a.ci].c.title)}">[${a.ci+1}]</sup>`).join(' ')}</div><p class="small" style="margin-top:12px">Sources: ${R.ctx.map((x,i)=>`[${i+1}] ${esc(x.c.title)} · chunk ${x.c.id}`).join(' · ')}</p>`
       :`<div class="answer">I can't answer that from these documents. <span class="small">The grounding guard found too little evidence${R.ctx[0]?'; closest match was “'+esc(R.ctx[0].c.title)+'”':''}.</span></div>`;
-  }
   $('#ins').innerHTML=`<h2>${h}</h2><p class="why">${why}</p>${body}`;
-  $('#insCap').innerHTML=`Inspector<span>${esc(h)}${R.t[id==='norm'?'norm':id]!=null?' · '+R.t[id].toFixed(2)+' ms':''}</span>`;
+  $('#insCap').innerHTML=`Inspector<span>${esc(h)}${R.t[id]!=null?' · '+R.t[id].toFixed(1)+' ms':''}</span>`;
 };
-$('#ins').addEventListener('click',e=>{const s=e.target.closest('sup');if(s){S.sel='rr';renderSel();inspect()}});
+$('#ins').addEventListener('click',e=>{if(e.target.closest('sup')){S.sel='rr';renderSel();inspect()}});
 
 /* controls */
 const outs=['chunk','overlap','topk','rrfk','ctxn','guard'];
 const showOut=()=>outs.forEach(k=>{const v=$('#'+k).value;$('#'+k+'O').textContent=k==='guard'?(v*100|0)+'%':v});
 let deb;
-outs.forEach(k=>$('#'+k).addEventListener('input',()=>{showOut();clearTimeout(deb);deb=setTimeout(()=>{if(k==='chunk'||k==='overlap')buildIndex();run()},250)}));
+outs.forEach(k=>$('#'+k).addEventListener('input',()=>{showOut();clearTimeout(deb);deb=setTimeout(async()=>{if(k==='chunk'||k==='overlap')buildIndex();run()},300)}));
 ['useBm25','useVec','useRr'].forEach(k=>$('#'+k).addEventListener('change',()=>{if(!$('#useBm25').checked&&!$('#useVec').checked){$('#'+(k==='useBm25'?'useVec':'useBm25')).checked=true}run()}));
+$('#rrMode').addEventListener('change',()=>{renderOff();if($('#rrMode').value!=='cohere'||$('#coKey').value.trim())run()});
+try{const k=sessionStorage.getItem('coKey');if(k)$('#coKey').value=k}catch(e){}
+$('#coKey').addEventListener('change',()=>{try{sessionStorage.setItem('coKey',$('#coKey').value.trim())}catch(e){}run()});
+$('#coClear').onclick=()=>{$('#coKey').value='';try{sessionStorage.removeItem('coKey')}catch(e){}};
 $('#ask').addEventListener('submit',e=>{e.preventDefault();S.sel='answer';renderSel();run()});
 $('#chips').innerHTML=ASK.map(a=>`<button type="button">${esc(a)}</button>`).join('');
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#q').value=b.textContent;S.sel='answer';renderSel();run()});
-const load=txt=>{S.docs=parseDocs(txt);buildIndex()};
+const load=txt=>{S.docs=parseDocs(txt);return buildIndex()};
 $('#reindex').onclick=()=>{load($('#corpus').value);run()};
 $('#reset').onclick=()=>{$('#corpus').value=SAMPLE;load(SAMPLE);$('#q').value=ASK[0];run()};
 
-$('#corpus').value=SAMPLE;showOut();load(SAMPLE);renderSel();renderOff();drawWires();inspect();run();
+$('#corpus').value=SAMPLE;showOut();load(SAMPLE);renderSel();renderOff();drawWires();inspect();
+loadModels();run();
 }
 </script>
 </body>
