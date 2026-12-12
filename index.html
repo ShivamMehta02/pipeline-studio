@@ -10,126 +10,188 @@
 <meta property="og:description" content="Ask a question and watch a hybrid-search RAG pipeline run, stage by stage, in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%231c1c1e%22/%3E%3Ccircle cx=%2220%22 cy=%2232%22 r=%227%22 fill=%22%238b7cf6%22/%3E%3Ccircle cx=%2244%22 cy=%2220%22 r=%226%22 fill=%22%23ececee%22/%3E%3Ccircle cx=%2244%22 cy=%2244%22 r=%226%22 fill=%22%23ececee%22/%3E%3Cpath d=%22M26 30 38 22M26 34 38 42%22 stroke=%22%23ececee%22 stroke-width=%223%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Inter:wght@400;500;600&family=Caveat:wght@500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0b0c;--card:#151516;--inset:#1c1c1e;--deep:#0f0f10;--line:rgba(255,255,255,.07);--hi:rgba(255,255,255,.05);--ink:#ececee;--mute:#909096;--acc:#8b7cf6;--ok:#4ade80;--warn:#f2b84b;--bad:#f87171}
+:root{color-scheme:dark;--bg:#0b0b0c;--card:#151516;--deep:#0f0f10;--raise:#1c1c1f;--line:rgba(255,255,255,.08);--ink:#ececee;--soft:#c9c9cf;--mute:#a1a1a8;--acc:#8b7cf6;--acc2:#a99cf9;--accbg:rgba(139,124,246,.14);--ok:#4ade80;--warn:#f2b84b;--bad:#f87171}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Poppins,Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;font-weight:600;margin:0;line-height:1.15;letter-spacing:-.01em}
 a{color:inherit}
 button,input,textarea,select{font:inherit;color:inherit}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
-.hand{font-family:Caveat,cursive;color:#b9b9c0;font-size:20px;line-height:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
-nav{position:sticky;top:12px;z-index:20;margin:12px auto 0;width:min(820px,calc(100% - 24px));display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;background:rgba(20,20,21,.88);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 var(--hi)}
-nav b{font:600 14px Poppins,sans-serif;margin-right:auto;white-space:nowrap}
+/* top bar: in the flow, never covers content */
+nav{max-width:1240px;margin:0 auto;padding:16px max(16px,3vw) 0;display:flex;align-items:center;gap:6px}
+nav b{font-weight:600;font-size:14px;margin-right:auto;white-space:nowrap;display:flex;align-items:center;gap:8px}
+nav b i{width:8px;height:8px;border-radius:50%;background:var(--acc)}
 nav a{text-decoration:none;color:var(--mute);font-size:14px;padding:8px 12px;border-radius:999px;white-space:nowrap}
-nav a:hover{color:var(--ink);background:var(--inset)}
+nav a:hover{color:var(--ink);background:var(--raise)}
 
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:8px;box-shadow:inset 0 1px 0 var(--hi),0 20px 40px rgba(0,0,0,.35)}
-.panel{background:var(--inset);border:1px solid var(--line);border-radius:18px;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
-.cap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 8px 2px;font-size:14px;font-weight:500}
-.cap span{color:var(--mute);font-size:13px;font-weight:400}
+/* one card level */
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 40px rgba(0,0,0,.3);overflow:hidden}
+.cap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;font-size:13px;font-weight:600;letter-spacing:.02em;border-bottom:1px solid var(--line)}
+.cap span{color:var(--mute);font-weight:400;letter-spacing:0;text-align:right}
+.cap.foot{border-bottom:0;border-top:1px solid var(--line);font-weight:400;color:var(--mute)}
+.lnk{background:none;border:0;color:var(--acc2);font-size:13px;cursor:pointer;padding:4px 0}
+.lnk:hover{text-decoration:underline}
 
-header{padding:clamp(28px,4vw,48px) 0 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
-header h1{font-size:clamp(32px,4.6vw,48px);letter-spacing:-.02em}
-header p{margin:10px 0 0;color:#c4c4ca;max-width:40em}
+/* hero */
+.hero{padding:clamp(36px,6vw,72px) 0 22px;max-width:46em}
+.eyebrow{margin:0 0 14px;font-size:12px;color:var(--acc2);letter-spacing:.04em;text-transform:uppercase}
+.hero h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.03em;font-weight:700}
+.lede{margin:14px 0 0;color:var(--soft);font-size:clamp(16px,1.6vw,18px)}
 
-/* query bar */
-.ask{display:flex;gap:8px;padding:8px}
-.ask input{flex:1;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--deep);font-size:16px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:14px;border:1px solid var(--line);background:linear-gradient(#232326,#19191b);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 #000;cursor:pointer;text-decoration:none}
+/* ask */
+.ask{display:flex;gap:8px;padding:12px}
+.ask input{flex:1;min-height:56px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--deep);font-size:17px}
+.ask input:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px var(--accbg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--raise);cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:rgba(255,255,255,.18)}
 .btn:active{transform:translateY(1px)}
-.btn.light{background:linear-gradient(#f4f4f5,#d9d9de);color:#111;border-color:#fff}
-.ask .btn{min-height:48px;border-radius:14px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 10px}
-.chips button{font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#111113;color:#cfcfd4;cursor:pointer;min-height:32px}
-.chips button:hover{border-color:rgba(139,124,246,.6)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#0b0b0c}
+.btn.pri:hover{background:var(--acc2)}
+.ask .btn{min-height:56px;min-width:96px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+.chips button{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--soft);cursor:pointer;min-height:34px}
+.chips button:hover{border-color:var(--acc);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.stats div{padding:12px 18px;display:grid;gap:1px}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{font:600 18px "JetBrains Mono",monospace}
+.stats span{font-size:12.5px;color:var(--mute)}
+@media(max-width:560px){.ask{flex-direction:column}.ask .btn{min-height:48px}.stats div{padding:10px 12px}.stats b{font-size:15px}}
 
 /* graph */
-.graph{position:relative;padding:18px 14px 14px;overflow-x:auto}
-.lane{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:14px;min-width:960px;position:relative;align-items:center}
+.graph{position:relative;padding:22px 18px;background:var(--deep)}
+.lane{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px;position:relative;align-items:center}
 .lane svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .col{display:grid;gap:12px}
-.node{position:relative;z-index:1;text-align:left;padding:12px;border-radius:14px;background:linear-gradient(#232326,#19191b);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 3px 0 #050505;cursor:pointer;transition:border-color .2s,box-shadow .2s,opacity .2s;min-height:84px;display:flex;flex-direction:column;gap:4px;width:100%}
-.node .t{font:600 13.5px Poppins,sans-serif}
+.node{position:relative;z-index:1;text-align:left;padding:12px;border-radius:12px;background:var(--raise);border:1px solid var(--line);cursor:pointer;transition:border-color .2s,box-shadow .2s,opacity .2s;min-height:108px;display:flex;flex-direction:column;gap:3px;width:100%}
+.node .t{font-weight:600;font-size:13.5px;padding-right:14px}
 .node .s{font-size:12px;color:var(--mute)}
-.node .m{margin-top:auto;font:600 12px "JetBrains Mono",monospace;color:#cfcfd4;display:flex;justify-content:space-between;gap:6px}
-.node .led{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:#333}
-.node.run .led{background:var(--warn);box-shadow:0 0 0 3px rgba(242,184,75,.2)}
-.node.done .led{background:var(--ok);box-shadow:0 0 0 3px rgba(74,222,128,.15)}
-.node.off{opacity:.38}
-.node.off .led{background:#333}
-.node.sel{border-color:var(--acc);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px var(--acc),0 3px 0 #050505}
+.node .m{margin-top:auto;padding-top:6px;font:600 12px "JetBrains Mono",monospace;color:var(--soft);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.node .m span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .led{position:absolute;top:12px;right:12px;width:8px;height:8px;border-radius:50%;background:#3a3a3f}
+.node.run{border-color:rgba(242,184,75,.6)}
+.node.run .led{background:var(--warn);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(242,184,75,.25)}}
+.node.done .led{background:var(--ok)}
+.node.blocked{border-color:rgba(248,113,113,.55)}
 .node.blocked .led{background:var(--bad)}
+.node.off{opacity:.38}
+.node.off .led{background:#3a3a3f}
+.node.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 24px rgba(139,124,246,.18)}
+#n-guard .b{padding:1px 8px;border-radius:99px;font-size:11.5px}
+#n-guard.done .b{background:rgba(74,222,128,.14);color:var(--ok)}
+#n-guard.blocked .b{background:rgba(248,113,113,.14);color:var(--bad)}
 path.wire{fill:none;stroke:#2c2c30;stroke-width:2}
 path.flow{fill:none;stroke:var(--acc);stroke-width:2;stroke-dasharray:6 8;opacity:0}
 path.flow.on{opacity:1;animation:dash 1s linear infinite}
 @keyframes dash{to{stroke-dashoffset:-28}}
-.ghint{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:0 6px}
+/* narrow screens: a vertical stepper instead of a sideways-scrolling graph */
+@media(max-width:960px){
+ .lane{grid-template-columns:1fr;gap:24px}
+ .lane svg{display:none}
+ .col{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:relative}
+ .col+.col::before{content:"";position:absolute;top:-19px;left:50%;width:2px;height:14px;background:#3a3a3f;border-radius:2px}
+ .node{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:1px;align-items:center;padding:10px 14px}
+ .node .t{padding:0}
+ .node .s{grid-column:1}
+ .node .m{grid-column:2;grid-row:1/3;margin:0;padding:0 16px 0 0;gap:10px}
+ .node .led{top:50%;margin-top:-4px}
+}
 
-/* layout below */
-.below{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin-top:14px}
+/* inspector + settings */
+.below{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
 @media(max-width:900px){.below{grid-template-columns:1fr}}
-.ins{padding:18px;min-height:340px}
-.ins h2{font-size:20px;margin-bottom:4px}
-.ins .why{color:var(--mute);margin:0 0 14px;font-size:14px}
-.answer{font-size:16.5px;line-height:1.6;padding:16px;border-radius:14px;background:var(--deep);border:1px solid var(--line)}
-.answer sup{color:var(--acc);font-weight:600;cursor:pointer}
+.ins{padding:20px;min-height:360px;scroll-margin-top:16px}
+.ins h2{font-size:19px;margin-bottom:4px}
+.ins .why{color:var(--mute);margin:0 0 16px;font-size:14px}
+.verdict{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;margin-bottom:12px}
+.verdict::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.verdict.ok{background:rgba(74,222,128,.12);color:var(--ok)}
+.verdict.bad{background:rgba(248,113,113,.12);color:var(--bad)}
+.answer{font-size:16.5px;line-height:1.7;padding:18px;border-radius:14px;background:var(--deep);border:1px solid var(--line)}
+.cite{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin:0 2px;border-radius:99px;border:1px solid rgba(139,124,246,.5);background:var(--accbg);color:var(--acc2);font:600 12px "JetBrains Mono",monospace;cursor:pointer;vertical-align:2px}
+.cite:hover,.cite.on{background:var(--acc);color:#0b0b0c}
+.srcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:12px}
+.src{display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--deep);border:1px solid var(--line);transition:border-color .15s,background .15s}
+.src.on{border-color:var(--acc);background:var(--accbg)}
+.src .n{flex:none;width:22px;height:22px;border-radius:99px;display:grid;place-items:center;background:var(--raise);font:600 12px "JetBrains Mono",monospace;color:var(--acc2)}
+.src div{display:grid;gap:1px}
+.src b{font-size:14px}.src span{font-size:12.5px;color:var(--soft)}.src small{font-size:11.5px;color:var(--mute)}
 .rows{display:grid;gap:8px}
 .row{padding:10px 12px;border-radius:12px;background:var(--deep);border:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start}
 .row .rk{font:600 12px "JetBrains Mono",monospace;color:var(--mute);padding-top:2px}
-.row .tx{font-size:13.5px;color:#d0d0d5}
+.row .tx{font-size:13.5px;color:var(--soft)}
 .row .tx b{color:var(--ink)}
 .row .sc{font:600 12px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
 .bar{height:4px;border-radius:9px;background:#26262a;margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc)}
-mark{background:rgba(139,124,246,.28);color:var(--ink);border-radius:3px;padding:0 2px}
+mark{background:rgba(139,124,246,.24);color:var(--ink);border-radius:3px;padding:0 2px}
 .toks{display:flex;flex-wrap:wrap;gap:6px}
-.toks span{font:500 12.5px "JetBrains Mono",monospace;padding:4px 8px;border-radius:7px;background:#111113;border:1px solid var(--line)}
+.toks span{font:500 12.5px "JetBrains Mono",monospace;padding:4px 8px;border-radius:7px;background:var(--deep);border:1px solid var(--line)}
 .toks span.x{opacity:.45;text-decoration:line-through}
 .empty{color:var(--mute);padding:30px 6px;text-align:center}
+.preview{padding:18px;border-radius:14px;border:1px dashed rgba(255,255,255,.14);color:var(--soft);font-size:14px;line-height:1.6}
+.preview b{color:var(--acc2)}
 
-
-/* controls */
-.ctl{padding:16px;display:grid;gap:14px}
-.ctl h3{font-size:15px}
-.knob{display:grid;gap:6px}
-.knob label{display:flex;justify-content:space-between;font-size:13.5px;color:#cfcfd4}
+.ctl{padding:6px 18px 14px}
+.grp{border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.grp summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:48px;font-size:14px;font-weight:600}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary::after{content:"+";color:var(--mute);font-weight:400;font-size:18px}
+.grp[open] summary::after{content:"−"}
+.grp summary small{font-weight:400;color:var(--mute);font-size:12.5px;margin-left:8px;margin-right:auto}
+.gb{display:grid;gap:16px;padding:2px 0 18px}
+.knob{display:grid;gap:4px}
+.knob label{display:flex;justify-content:space-between;font-size:13.5px;color:var(--soft)}
 .knob output{font:600 12.5px "JetBrains Mono",monospace;color:var(--ink)}
-input[type=range]{width:100%;accent-color:var(--acc);height:28px}
-.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;color:#cfcfd4;min-height:36px}
-.sw input{appearance:none;width:44px;height:26px;border-radius:99px;background:#111113;border:1px solid var(--line);position:relative;cursor:pointer;flex:none;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
-.sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:linear-gradient(#55555b,#3a3a3f);transition:transform .2s}
-.sw input:checked{background:rgba(139,124,246,.35)}
-.sw input:checked::after{transform:translateX(18px);background:linear-gradient(#fff,#cfcfd4)}
-.sep{height:1px;background:var(--line)}
-textarea{width:100%;min-height:150px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--deep);font:13px/1.5 "JetBrains Mono",monospace;resize:vertical;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.hint{margin:0;font-size:12px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--acc);height:26px;margin:0}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;color:var(--soft);min-height:36px}
+.sw input{appearance:none;width:42px;height:24px;border-radius:99px;background:#2a2a2e;border:1px solid var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#77777e;transition:transform .2s,background .2s}
+.sw input:checked{background:var(--acc);border-color:var(--acc)}
+.sw input:checked::after{transform:translateX(18px);background:#fff}
+textarea{width:100%;min-height:280px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--deep);font:13px/1.55 "JetBrains Mono",monospace;resize:vertical}
 .small{font-size:12.5px;color:var(--mute)}
-.evp{padding:clamp(16px,2.4vw,26px)}
-.evhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-.evhead h2{font-size:clamp(24px,3vw,32px)}
-.evgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px}
+select.sel,.keyin{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--deep);font-size:14px}
+.keyin{font-family:"JetBrains Mono",monospace;font-size:16px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btnrow .btn{min-height:40px;padding:0 14px;font-size:13px}
+
+/* evaluation */
+.evp{padding:clamp(18px,2.4vw,28px)}
+.evhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.evhead h2{font-size:clamp(22px,2.6vw,28px)}
+.steps .btn i{font-style:normal;width:20px;height:20px;border-radius:99px;display:grid;place-items:center;font:600 11px "JetBrains Mono",monospace;background:rgba(0,0,0,.25)}
+.steps .btn:not(.pri) i{background:var(--deep)}
+.evgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px}
 @media(max-width:900px){.evgrid{grid-template-columns:1fr}}
-.evgrid h3{font-size:15px;margin-bottom:10px}
+.evgrid h3{font-size:14px;margin-bottom:10px;color:var(--soft)}
 .esteps{display:grid;gap:6px}
 .estep{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--deep);border:1px solid var(--line);font-size:13.5px}
 .estep b{font:600 13px "JetBrains Mono",monospace}.estep b.neg{color:var(--bad)}
-.estep:last-child{border-color:rgba(139,124,246,.5)}.estep:last-child b{color:var(--acc)}
-.eprog{height:6px;border-radius:9px;background:#111113;overflow:hidden;margin-bottom:6px}.eprog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-.emet{margin-top:12px}.emet h4{margin:0 0 6px;font:600 13px Inter,sans-serif;color:#cfcfd4}
+.estep:last-child{border-color:rgba(139,124,246,.5)}.estep:last-child b{color:var(--acc2)}
+.eprog{height:6px;border-radius:9px;background:var(--deep);overflow:hidden;margin-bottom:6px}.eprog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.emet{margin-top:14px}.emet h4{margin:0 0 6px;font:600 13px Inter,sans-serif;color:var(--soft)}
 .erow{display:grid;grid-template-columns:120px minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:12.5px;color:var(--mute);margin:4px 0}
 .erow b{font:600 12px "JetBrains Mono",monospace;color:var(--ink);text-align:right}
-.ebar{height:10px;border-radius:6px;background:#111113;overflow:hidden}.ebar i{display:block;height:100%;background:var(--acc)}
+.ebar{height:10px;border-radius:6px;background:var(--deep);overflow:hidden}.ebar i{display:block;height:100%;background:var(--acc)}
 .erow:last-child .ebar i{background:var(--ok)}
 .ekpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
 @media(max-width:520px){.ekpis{grid-template-columns:1fr}}
-.ekpi{padding:12px;border-radius:12px;background:var(--deep);border:1px solid var(--line);display:grid;gap:2px}
-.ekpi b{font:600 24px Poppins,sans-serif}.ekpi span{font-size:13px}.ekpi small{font-size:12px;color:var(--mute)}
-.evd{margin-top:18px}.evd summary{cursor:pointer;font-size:14px;color:#cfcfd4;min-height:36px;display:flex;align-items:center}
+.ekpi{padding:14px;border-radius:12px;background:var(--deep);border:1px solid var(--line);display:grid;gap:2px}
+.ekpi b{font:600 24px "JetBrains Mono",monospace}.ekpi span{font-size:13px}.ekpi small{font-size:12px;color:var(--mute)}
+.evd{margin-top:20px}.evd summary{cursor:pointer;font-size:14px;color:var(--soft);min-height:40px;display:flex;align-items:center}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500}
@@ -139,97 +201,101 @@ td.ok{color:var(--ok)}td.bad{color:var(--bad)}
 @media(max-width:600px){.hn{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hn div{padding:10px;border-radius:12px;background:var(--deep);border:1px solid var(--line);display:grid;gap:2px}
 .hn b{font:600 13px "JetBrains Mono",monospace}.hn span{font-size:12px;color:var(--mute)}
-select.sel,.keyin{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--deep);font-size:14px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
-.keyin{font-family:"JetBrains Mono",monospace;font-size:16px}
-.btnrow{display:flex;gap:8px;flex-wrap:wrap}
-.btnrow .btn{min-height:38px;padding:0 14px;font-size:13px}
-footer{color:var(--mute);font-size:13px;padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+footer{color:var(--mute);font-size:13px;padding:28px 0 44px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+footer span:first-child{max-width:62em}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll(".stack td:not([data-l])")){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest("table").rows[0].cells[i]?.textContent||""}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <nav aria-label="Main">
-  <b>Pipeline Studio</b>
+  <b><i></i>Pipeline Studio</b>
   <a href="https://portfolio-51ar356.vercel.app/">← Portfolio</a>
   <a href="https://github.com/ShivamMehta02/pipeline-studio" target="_blank" rel="noopener">Source</a>
 </nav>
 
 <main class="wrap">
-  <header>
-    <div>
-      <h1>RAG Pipeline Studio</h1>
-      <p>A working retrieval pipeline running entirely in your browser. Ask a question about my experience, or paste your own documents, and watch it flow through hybrid retrieval (sparse BM25 + dense embeddings), rank fusion, a cross-encoder or Cohere re-ranker and a grounding guard to a cited answer.</p>
-    </div>
-    <span class="hand">click any stage to look inside ↓</span>
+  <header class="hero">
+    <p class="eyebrow mono">RAG Pipeline Studio · Shivam Mehta</p>
+    <h1>Ask anything about my experience.</h1>
+    <p class="lede">Every answer is retrieved, re-ranked and cited from my work history, and the whole pipeline runs in your browser. Below the answer, you can watch each stage and tune it.</p>
   </header>
 
-  <div class="card">
+  <section class="card" aria-label="Ask a question">
     <form class="ask" id="ask" autocomplete="off">
-      <label for="q" class="sr" style="position:absolute;left:-9999px">Question</label>
-      <input id="q" placeholder="Ask something, e.g. Has he used Kafka in production?" value="Has he built RAG systems in production?">
-      <button class="btn light" type="submit">Run pipeline</button>
+      <label for="q" class="sr">Question</label>
+      <input id="q" placeholder="e.g. Have you used Kafka in production?" value="Have you built RAG systems in production?">
+      <button class="btn pri" type="submit">Ask</button>
     </form>
     <div class="chips" id="chips"></div>
-  </div>
+    <div class="stats"><div><b id="stTime">–</b><span>retrieval + re-rank</span></div><div><b id="stCtx">–</b><span>chunks cited</span></div><div><b>100%</b><span>runs in your browser</span></div></div>
+  </section>
 
-  <div class="card" style="margin-top:14px">
-    <div class="panel graph">
+  <section class="card" style="margin-top:14px" aria-label="Pipeline">
+    <div class="cap">Pipeline<span id="status">Ready · corpus indexed</span></div>
+    <div class="graph">
       <div class="lane" id="lane">
         <svg id="wires" aria-hidden="true"></svg>
       </div>
     </div>
-    <div class="cap ghint"><span id="status">Ready · corpus indexed</span><span id="total" class="mono"></span></div>
-  </div>
+    <div class="cap foot"><span style="text-align:left">Select any stage to inspect its output</span><span id="total" class="mono"></span></div>
+  </section>
 
   <div class="below">
-    <div class="card"><div class="panel ins" id="ins" aria-live="polite"></div><div class="cap" id="insCap">Inspector<span>output of the selected stage</span></div></div>
-    <div class="card">
-      <div class="panel ctl">
-        <h3>Pipeline settings</h3>
-        <div class="knob"><label for="chunk">Chunk size (words)<output id="chunkO"></output></label><input type="range" id="chunk" min="20" max="120" step="5" value="45"></div>
-        <div class="knob"><label for="overlap">Chunk overlap<output id="overlapO"></output></label><input type="range" id="overlap" min="0" max="40" step="5" value="10"></div>
-        <div class="knob"><label for="topk">Candidates per retriever<output id="topkO"></output></label><input type="range" id="topk" min="3" max="20" value="8"></div>
-        <div class="knob"><label for="rrfk">RRF constant k<output id="rrfkO"></output></label><input type="range" id="rrfk" min="1" max="100" value="60"></div>
-        <div class="knob"><label for="ctxn">Chunks sent to answer<output id="ctxnO"></output></label><input type="range" id="ctxn" min="1" max="6" value="3"></div>
-        <div class="knob"><label for="guard">Grounding threshold<output id="guardO"></output></label><input type="range" id="guard" min="0" max="0.9" step="0.05" value="0.3"></div>
-        <div class="sep"></div>
-        <div class="sw"><label for="useBm25">Sparse · BM25</label><input type="checkbox" id="useBm25" checked></div>
-        <div class="sw"><label for="useVec">Dense · all-MiniLM-L6-v2</label><input type="checkbox" id="useVec" checked></div>
-        <p class="small mono" style="margin:-8px 0 0">model: <span id="m-dense">waiting…</span></p>
-        <div class="knob"><label for="hm">HNSW m (links per node)<output id="hmO"></output></label><input type="range" id="hm" min="2" max="32" value="16"></div>
-        <div class="knob"><label for="hefc">HNSW ef_construct<output id="hefcO"></output></label><input type="range" id="hefc" min="4" max="200" value="100"></div>
-        <div class="knob"><label for="hef">HNSW ef (search beam)<output id="hefO"></output></label><input type="range" id="hef" min="1" max="64" value="16"></div>
-        <div class="sw"><label for="exact">Exact search instead of HNSW</label><input type="checkbox" id="exact"></div>
-        <div class="sw"><label for="useRr">Re-ranker</label><input type="checkbox" id="useRr" checked></div>
-        <div class="knob"><label for="rrMode">Re-ranker model</label><select id="rrMode" class="sel"><option value="ce">ms-marco-MiniLM-L-6-v2 · in browser, free</option><option value="cohere">Cohere rerank-v3.5 · your API key</option></select></div>
-        <p class="small mono" style="margin:-8px 0 0">cross-encoder: <span id="m-ce">waiting…</span></p>
-        <div id="coRow" class="knob" hidden><label for="coKey">Cohere API key</label><input type="password" id="coKey" class="keyin" placeholder="paste a trial or production key" autocomplete="off" spellcheck="false"><div class="btnrow"><button class="btn" type="button" id="coClear">Forget key</button></div><p class="small" style="margin:0">Your key stays in this browser tab (session storage) and is sent only to api.cohere.com. Get a free trial key at dashboard.cohere.com.</p></div>
-        <div class="sep"></div>
-        <h3>Corpus</h3>
-        <p class="small" id="corpusInfo"></p>
-        <textarea id="corpus" aria-label="Corpus documents, separated by a line with three dashes"></textarea>
-        <div class="btnrow"><button class="btn" type="button" id="reindex">Re-index corpus</button><button class="btn" type="button" id="reset">Restore sample</button></div>
-        <p class="small">Separate documents with a line containing only <span class="mono">---</span>. The first line of each is its title.</p>
+    <section class="card"><div class="cap" id="insCap">Inspector<span>output of the selected stage</span></div><div class="ins" id="ins" aria-live="polite"></div></section>
+    <section class="card">
+      <div class="cap">Settings<button class="lnk" type="button" id="resetAll">Reset all</button></div>
+      <div class="ctl">
+        <details class="grp" open><summary>Retrieval<small>what gets searched</small></summary><div class="gb">
+          <div class="sw"><label for="useBm25">Sparse · BM25 keyword search</label><input type="checkbox" id="useBm25" checked></div>
+          <div class="sw"><label for="useVec">Dense · MiniLM meaning search</label><input type="checkbox" id="useVec" checked></div>
+          <p class="hint mono" style="margin-top:-10px">model: <span id="m-dense">waiting…</span></p>
+          <div class="knob"><label for="topk">Candidates per retriever<output id="topkO"></output></label><input type="range" id="topk" min="3" max="20" value="8" list="d-topk"><p class="hint">How many hits each search returns · default 8</p></div>
+          <div class="knob"><label for="rrfk">RRF constant k<output id="rrfkO"></output></label><input type="range" id="rrfk" min="1" max="100" value="60" list="d-rrfk"><p class="hint">Lower favours top ranks when merging · default 60</p></div>
+          <div class="knob"><label for="ctxn">Chunks sent to answer<output id="ctxnO"></output></label><input type="range" id="ctxn" min="1" max="6" value="3" list="d-ctxn"><p class="hint">Context the answer may cite · default 3</p></div>
+          <div class="knob"><label for="guard">Grounding threshold<output id="guardO"></output></label><input type="range" id="guard" min="0" max="0.9" step="0.05" value="0.3" list="d-guard"><p class="hint">Below this evidence, refuse instead of guessing · default 30%</p></div>
+        </div></details>
+        <details class="grp"><summary>Re-rank<small>final ordering</small></summary><div class="gb">
+          <div class="sw"><label for="useRr">Re-ranker</label><input type="checkbox" id="useRr" checked></div>
+          <div class="knob"><label for="rrMode">Re-ranker model</label><select id="rrMode" class="sel"><option value="ce">ms-marco-MiniLM-L-6-v2 · in browser, free</option><option value="cohere">Cohere rerank-v3.5 · your API key</option></select></div>
+          <p class="hint mono" style="margin-top:-10px">cross-encoder: <span id="m-ce">waiting…</span></p>
+          <div id="coRow" class="knob" hidden><label for="coKey">Cohere API key</label><input type="password" id="coKey" class="keyin" placeholder="paste a trial or production key" autocomplete="off" spellcheck="false"><div class="btnrow"><button class="btn" type="button" id="coClear" disabled>Forget key</button></div><p class="hint">The key stays in this tab (session storage) and is sent only to api.cohere.com. Free trial keys: dashboard.cohere.com.</p></div>
+        </div></details>
+        <details class="grp"><summary>Chunking<small>how documents split</small></summary><div class="gb">
+          <div class="knob"><label for="chunk">Chunk size (words)<output id="chunkO"></output></label><input type="range" id="chunk" min="20" max="120" step="5" value="45" list="d-chunk"><p class="hint">Words per chunk · default 45</p></div>
+          <div class="knob"><label for="overlap">Chunk overlap<output id="overlapO"></output></label><input type="range" id="overlap" min="0" max="40" step="5" value="10" list="d-overlap"><p class="hint">Words shared between neighbours · default 10</p></div>
+        </div></details>
+        <details class="grp"><summary>Advanced<small>HNSW vector index</small></summary><div class="gb">
+          <div class="knob"><label for="hm">m (links per node)<output id="hmO"></output></label><input type="range" id="hm" min="2" max="32" value="16" list="d-hm"><p class="hint">Graph connectivity · default 16</p></div>
+          <div class="knob"><label for="hefc">ef_construct<output id="hefcO"></output></label><input type="range" id="hefc" min="4" max="200" value="100" list="d-hefc"><p class="hint">Build-time search width · default 100</p></div>
+          <div class="knob"><label for="hef">ef (search beam)<output id="hefO"></output></label><input type="range" id="hef" min="1" max="64" value="16" list="d-hef"><p class="hint">Query-time search width · default 16</p></div>
+          <div class="sw"><label for="exact">Exact search instead of HNSW</label><input type="checkbox" id="exact"></div>
+        </div></details>
+        <details class="grp"><summary>Corpus<small>use your own documents</small></summary><div class="gb">
+          <p class="hint" id="corpusInfo"></p>
+          <textarea id="corpus" aria-label="Corpus documents, separated by a line with three dashes"></textarea>
+          <p class="hint" style="margin-top:-8px">Separate documents with a line containing only <span class="mono">---</span>. The first line of each is its title.</p>
+          <div class="btnrow"><button class="btn pri" type="button" id="reindex">Re-index corpus</button><button class="btn" type="button" id="reset">Restore sample</button></div>
+        </div></details>
       </div>
-      <div class="cap">Controls<span>changes re-run the query</span></div>
-    </div>
+      <datalist id="d-topk"><option value="8"></option></datalist><datalist id="d-rrfk"><option value="60"></option></datalist><datalist id="d-ctxn"><option value="3"></option></datalist><datalist id="d-guard"><option value="0.3"></option></datalist><datalist id="d-chunk"><option value="45"></option></datalist><datalist id="d-overlap"><option value="10"></option></datalist><datalist id="d-hm"><option value="16"></option></datalist><datalist id="d-hefc"><option value="100"></option></datalist><datalist id="d-hef"><option value="16"></option></datalist>
+    </section>
   </div>
 
   <section class="card" style="margin-top:14px" id="eval" aria-labelledby="evh">
-    <div class="panel evp">
-      <div class="evhead"><div><h2 id="evh">Evaluation</h2><p class="small" style="margin:6px 0 0;max-width:62em">How I check a RAG pipeline before shipping it: a hand-written golden set (including questions that must be refused) is merged with synthetic questions generated from the corpus, after quality checks. Then every retriever setup is scored on the same set. In production these runs are traced in LangSmith; here they run in your browser.</p></div>
-        <div class="btnrow"><button class="btn" type="button" id="evBuild">Build eval set</button><button class="btn light" type="button" id="evRun">Run evaluation</button></div></div>
+    <div class="cap">Evaluation<span>Hit@1 · Recall@3 · MRR · nDCG@5 · refusals</span></div>
+    <div class="evp">
+      <div class="evhead"><div><h2 id="evh">How I test a RAG pipeline before shipping it</h2><p class="small" style="margin:8px 0 0;max-width:60em">A hand-written golden set, including questions that must be refused, is merged with synthetic questions generated from the corpus after quality checks. Every retriever setup is then scored on the same set. In production these runs are traced in LangSmith; here they run in your browser.</p></div>
+        <div class="btnrow steps"><button class="btn pri" type="button" id="evBuild"><i>1</i>Build eval set</button><button class="btn" type="button" id="evRun"><i>2</i>Run evaluation</button></div></div>
       <div class="evgrid">
-        <div><h3>Dataset build &amp; merge checks</h3><div id="evSteps" class="esteps"><p class="empty">Press “Build eval set”.</p></div><div id="evSample"></div></div>
-        <div><h3>Retrieval metrics</h3><div class="eprog"><i id="evBar"></i></div><p class="small mono" id="evProg">Not run yet</p><div id="evBars"></div><div id="evKpi" class="ekpis"></div><p class="small" id="evNote" style="margin:12px 0 0" hidden>Read with care: synthetic questions are generated from keywords in the corpus, which flatters BM25. That bias is the reason the hand-written golden set (paraphrased questions plus must-refuse questions) is kept separate and always included.</p></div>
+        <div><h3>Dataset build &amp; merge checks</h3><div id="evSteps" class="esteps"><div class="preview"><b>Step 1</b> builds the question set: 18 hand-written golden questions (4 of them must be refused) plus synthetic questions from the corpus, filtered for length, ambiguity, grounding and duplicates.</div></div><div id="evSample"></div></div>
+        <div><h3>Retrieval metrics</h3><div id="evProgW" hidden><div class="eprog"><i id="evBar"></i></div><p class="small mono" id="evProg">Not run yet</p></div><div id="evBars"><div class="preview"><b>Step 2</b> scores four setups on that set (BM25, dense HNSW, hybrid RRF and hybrid + re-rank) and shows Hit@1, Recall@3, MRR and nDCG@5 side by side, plus context recall, answer rate and correct refusals.</div></div><div id="evKpi" class="ekpis"></div><p class="small" id="evNote" style="margin:12px 0 0" hidden>Read with care: synthetic questions are generated from keywords in the corpus, which flatters BM25. That bias is the reason the hand-written golden set (paraphrased questions plus must-refuse questions) is kept separate and always included.</p></div>
       </div>
-      <details class="evd"><summary>Per-question results (hybrid + rerank)</summary><div class="scroll" id="evTable"><p class="empty">Run the evaluation to fill this.</p></div></details>
+      <details class="evd" id="evD" hidden><summary>Per-question results (hybrid + re-rank)</summary><div class="scroll" id="evTable"></div></details>
     </div>
-    <div class="cap">Golden set + synthetic data<span>Hit@1 · Recall@3 · MRR · nDCG@5 · context recall · refusals</span></div>
   </section>
 
   <footer>
-    <span>Runs client-side on GitHub Pages. Sparse: BM25. Dense: all-MiniLM-L6-v2 (384-d) via transformers.js, indexed with HNSW (as in Qdrant). Evaluation: golden set + checked synthetic questions. Hybrid: reciprocal rank fusion. Re-rank: ms-marco cross-encoder in the browser, or Cohere rerank-v3.5 with your key. Models download once (~45 MB) and are cached.</span>
+    <span>Runs client-side on GitHub Pages. Sparse: BM25. Dense: all-MiniLM-L6-v2 (384-d) via transformers.js in an HNSW index, as in Qdrant. Hybrid: reciprocal rank fusion. Re-rank: ms-marco cross-encoder in the browser, or Cohere rerank-v3.5 with your key. Models download once (~45 MB) and are cached.</span>
     <span>Built by <a href="https://portfolio-51ar356.vercel.app/">Shivam Mehta</a></span>
   </footer>
 </main>
@@ -267,7 +333,7 @@ GenAI and LLM: RAG, LangChain, LangGraph, AI agents, GPT-4o, Azure OpenAI, promp
 Education and availability
 Shivam holds a B.Tech from Madhav Institute of Technology and Science, Gwalior, graduating in 2026. He is based in Indore, open to relocation or remote work, and has a 30-day notice period. He is looking for AI Engineer, Applied AI and Forward Deployed Engineer roles.`;
 
-const ASK=['Has he built RAG systems in production?','What latency did his RAG system reach?','Has he used Kafka?','Which testing tools does he know?','What is his notice period?','Has he worked with Kubernetes?'];
+const ASK=['Have you built RAG systems in production?','What latency did your RAG system reach?','Have you worked with Kubernetes?'];
 
 /* text utils */
 const STOP=new Set('a an the and or of to in on for with by at from as is are was were be been it its this that these those he his she her they their you your i me my we our what which who whom how when where why does do did has have had can could would should will about into over under than then there here also any all some just more most very not no yes after before using used use tool tools know knows known work works worked working experience experienced thing things kind'.split(' '));
@@ -355,7 +421,7 @@ const NODES=[
 const EDGES=[['query','norm'],['norm','bm25'],['norm','vec'],['bm25','rrf'],['vec','rrf'],['rrf','rr'],['rr','guard'],['guard','answer']];
 const lane=$('#lane');
 const cols=[...Array(7)].map(()=>{const d=document.createElement('div');d.className='col';lane.appendChild(d);return d});
-NODES.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='node';b.id='n-'+n.id;b.innerHTML=`<span class="led"></span><span class="t">${n.t}</span><span class="s">${n.s}</span><span class="m"><span class="a">—</span><span class="b"></span></span>`;b.onclick=()=>{S.sel=n.id;renderSel();inspect()};cols[n.col].appendChild(b)});
+NODES.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='node';b.id='n-'+n.id;b.innerHTML=`<span class="led"></span><span class="t">${n.t}</span><span class="s">${n.s}</span><span class="m"><span class="a">—</span><span class="b"></span></span>`;b.onclick=()=>{S.sel=n.id;renderSel();inspect();const r=$('#ins').getBoundingClientRect();if(r.top>innerHeight-80)$('#ins').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})};cols[n.col].appendChild(b)});
 const svg=$('#wires');
 const drawWires=()=>{const L=lane.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${L.width} ${L.height}`);svg.innerHTML=EDGES.map(([a,b])=>{const A=$('#n-'+a).getBoundingClientRect(),B=$('#n-'+b).getBoundingClientRect();const x1=A.right-L.left,y1=A.top+A.height/2-L.top,x2=B.left-L.left,y2=B.top+B.height/2-L.top,mx=(x1+x2)/2;const d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;return`<path class="wire" d="${d}"/><path class="flow" data-e="${a}-${b}" d="${d}"/>`}).join('')};
 const wiresRO=new ResizeObserver(drawWires);wiresRO.observe(lane);
@@ -374,7 +440,7 @@ const run=async()=>{
   const R={q,p,t:{},err:null};
   setNode('query','done',q.split(/\s+/).length+' words','');
   R.all=tok(q);R.qt=[...new Set(terms(q))];
-  setNode('norm','done',R.qt.length+' terms','');flow(true,['norm']);
+  setNode('norm','done',R.qt.length+' terms','');flow(true,['norm']);if(p.bm25)setNode('bm25','run','…','');if(p.vec)setNode('vec','run','…','');
   await sleep(200);if(my!==runId)return;
   let t=performance.now();
   R.bm=p.bm25?bm25(R.qt,p.topk):[];R.t.bm25=performance.now()-t;
@@ -384,13 +450,13 @@ const run=async()=>{
     if(S.dense==='failed'){setNode('vec','blocked','model failed','');R.denseSkipped=true}
     else{
       if(!S.embedded){setNode('vec','run','loading model','');$('#status').textContent='Loading the embedding model (first run only)…';await waitFor(()=>S.embedded||S.dense==='failed');if(my!==runId)return}
-      if(S.embedded){t=performance.now();R.hn=await denseSearch(q,p.topk);R.vs=R.hn.hits;R.t.vec=performance.now()-t;if(my!==runId)return;setNode('vec','done',R.vs.length+' hits · '+R.hn.visited+' visited',R.t.vec.toFixed(0)+'ms')}
+      if(S.embedded){t=performance.now();R.hn=await denseSearch(q,p.topk);R.vs=R.hn.hits;R.t.vec=performance.now()-t;if(my!==runId)return;setNode('vec','done',R.vs.length+' hits',R.t.vec.toFixed(0)+'ms')}
       else{setNode('vec','blocked','model failed','');R.denseSkipped=true}
     }
   }else setNode('vec','','off','');
-  flow(true,['bm25','vec']);await sleep(250);if(my!==runId)return;
+  flow(true,['bm25','vec']);setNode('rrf','run','…','');await sleep(250);if(my!==runId)return;
   t=performance.now();R.fused=rrf([R.bm,R.vs],p.rrfk);R.t.rrf=performance.now()-t;
-  setNode('rrf','done',R.fused.length+' unique',R.t.rrf.toFixed(2)+'ms');flow(true,['rrf']);
+  setNode('rrf','done',R.fused.length+' unique',R.t.rrf.toFixed(1)+'ms');flow(true,['rrf']);if(p.rr)setNode('rr','run','…','');
   await sleep(200);if(my!==runId)return;
   R.rrUsed=null;
   if(p.rr&&R.fused.length){
@@ -406,7 +472,7 @@ const run=async()=>{
     }catch(e){R.err=e.message;R.ranked=R.fused.map(x=>({...x,rr:null}))}
   }else R.ranked=R.fused.map(x=>({...x,rr:null}));
   if(my!==runId)return;
-  setNode('rr',R.rrUsed?'done':R.err?'blocked':'',R.rrUsed?'top '+Math.min(p.ctxn,R.ranked.length):R.err?'error':'off',R.rrUsed?R.t.rr.toFixed(0)+'ms':'');flow(true,['rr']);
+  setNode('rr',R.rrUsed?'done':R.err?'blocked':'',R.rrUsed?'top '+Math.min(p.ctxn,R.ranked.length):R.err?'error':'off',R.rrUsed?R.t.rr.toFixed(0)+'ms':'');flow(true,['rr']);setNode('guard','run','…','');
   await sleep(200);if(my!==runId)return;
   R.ctx=R.ranked.slice(0,p.ctxn);
   const top=R.ctx[0];
@@ -414,14 +480,14 @@ const run=async()=>{
   R.cov=Math.max(0,...R.ctx.map(x=>lexCov(R.qt,x.c)));
   R.conf=Math.max(R.rel,R.cov);
   R.pass=!!top&&R.conf>=p.guard;
-  setNode('guard',R.pass?'done':'blocked',(R.conf*100).toFixed(0)+'% evidence',R.pass?'pass':'blocked');flow(true,['guard']);
+  setNode('guard',R.pass?'done':'blocked',(R.conf*100).toFixed(0)+'%',R.pass?'pass':'refuse');flow(true,['guard']);setNode('answer','run','…','');
   await sleep(200);if(my!==runId)return;
   R.ans=R.pass?compose(R.qt,R.ctx):[];
-  setNode('answer',R.ans.length?'done':'blocked',R.ans.length?R.ans.length+' sentences':'no answer','');
+  setNode('answer',R.ans.length?'done':'blocked',R.ans.length?R.ans.length+' cited':'refused','');
   flow(false,[]);
   const tot=['bm25','vec','rrf','rr'].reduce((a,k)=>a+(R.t[k]||0),0);
   $('#status').textContent=(R.err?'Re-ranker skipped ('+R.err+') · ':'')+(R.pass?'Answer grounded in '+R.ctx.length+' chunk'+(R.ctx.length>1?'s':''):'Guard blocked an ungrounded answer');
-  $('#total').textContent='retrieval + rerank '+tot.toFixed(0)+' ms';
+  $('#total').textContent='retrieval + re-rank '+tot.toFixed(0)+' ms';$('#stTime').textContent=tot.toFixed(0)+' ms';$('#stCtx').textContent=R.pass?String(new Set(R.ans.map(a=>a.ci)).size):'0';
   S.run=R;inspect();
 };
 
@@ -449,12 +515,18 @@ const inspect=()=>{
   if(id==='rrf')body=rowList(R.fused.slice(0,10),qt,x=>[x.s.toFixed(4),x.s,`<br><span class="small mono">BM25 rank ${x.ranks[0]??'–'} · dense rank ${x.ranks[1]??'–'}</span>`]);
   if(id==='rr')body=R.err?`<div class="answer">Re-ranker skipped: ${esc(R.err)}. Fused order was used instead.</div>`:R.rrUsed?`<p class="small" style="margin:0 0 10px">Scored by <b>${R.rrUsed==='cohere'?'Cohere rerank-v3.5':'ms-marco-MiniLM-L-6-v2'}</b></p>`+rowList(R.ranked.slice(0,8),qt,x=>[(x.rr*100).toFixed(1)+'%',x.rr]):'<p class="empty">Re-ranker is off; fused order is used as is.</p>';
   if(id==='guard')body=`<div class="answer">Re-ranker relevance <b>${(R.rel*100).toFixed(1)}%</b> · keyword coverage <b>${(R.cov*100).toFixed(0)}%</b> → evidence <b>${(R.conf*100).toFixed(1)}%</b>; threshold is <b>${(R.p.guard*100).toFixed(0)}%</b>. ${R.pass?'<span style="color:var(--ok)">Passed</span>: the answer step may use the context.':'<span style="color:var(--bad)">Blocked</span>: not enough grounding, so no answer is generated.'}</div>`;
-  if(id==='answer')body=R.ans.length?`<div class="answer">${R.ans.map(a=>`${hl(a.s,qt)}<sup title="${esc(R.ctx[a.ci].c.title)}">[${a.ci+1}]</sup>`).join(' ')}</div><p class="small" style="margin-top:12px">Sources: ${R.ctx.map((x,i)=>`[${i+1}] ${esc(x.c.title)} · chunk ${x.c.id}`).join(' · ')}</p>`
-      :`<div class="answer">I can't answer that from these documents. <span class="small">The grounding guard found too little evidence${R.ctx[0]?'; closest match was “'+esc(R.ctx[0].c.title)+'”':''}.</span></div>`;
+  if(id==='answer'){const ev=(R.conf*100).toFixed(0)+'% evidence';
+    if(R.ans.length){const src=[],map={};R.ctx.forEach((x,i)=>{let k=src.findIndex(s=>s.title===x.c.title);if(k<0){k=src.length;src.push({title:x.c.title,chunks:[]})}src[k].chunks.push(x.c.id);map[i]=k});
+      const card=(s,k)=>{let [a,...b]=s.title.split(':');b=b.join(':').trim();if(a==='Project'){a=b;b='Project'}return`<div class="src" data-s="${k}"><span class="n">${k+1}</span><div><b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:''}<small class="mono">chunk ${s.chunks.join(', ')}</small></div></div>`};
+      body=`<span class="verdict ok">Grounded · ${ev}</span><div class="answer">${R.ans.map(a=>`${esc(a.s)}<button type="button" class="cite" data-s="${map[a.ci]}" aria-label="Source ${map[a.ci]+1}">${map[a.ci]+1}</button>`).join(' ')}</div><div class="srcs">${src.map(card).join('')}</div>`}
+    else body=`<span class="verdict bad">Refused · ${ev}</span><div class="answer">I can't answer that from these documents. <span class="small">The grounding guard found too little evidence${R.ctx[0]?'; the closest match was “'+esc(R.ctx[0].c.title)+'”':''}.</span></div>`}
   $('#ins').innerHTML=`<h2>${h}</h2><p class="why">${why}</p>${body}`;
   $('#insCap').innerHTML=`Inspector<span>${esc(h)}${R.t[id]!=null?' · '+R.t[id].toFixed(1)+' ms':''}</span>`;
 };
-$('#ins').addEventListener('click',e=>{if(e.target.closest('sup')){S.sel='rr';renderSel();inspect()}});
+const lightSrc=k=>{$('#ins').querySelectorAll('.src,.cite').forEach(el=>el.classList.toggle('on',k!=null&&el.dataset.s===k))};
+$('#ins').addEventListener('mouseover',e=>{const c=e.target.closest('.cite,.src');lightSrc(c?c.dataset.s:null)});
+$('#ins').addEventListener('focusin',e=>{const c=e.target.closest('.cite');lightSrc(c?c.dataset.s:null)});
+$('#ins').addEventListener('mouseleave',()=>lightSrc(null));
 
 
 /* ---------- HNSW (the graph index Qdrant uses for dense vectors) ---------- */
@@ -484,28 +556,28 @@ const buildHNSW=()=>{if(!S.embedded)return;const p=P(),t0=performance.now();S.hn
 
 /* ---------- golden set, synthetic generation, merge checks, metrics ---------- */
 const GOLD=[
- ['Has he built a production RAG system?','Einweit Tech','RAG'],
- ['What query latency did his RAG system sustain?','Einweit Tech','300ms'],
+ ['Have you built a production RAG system?','Einweit Tech','RAG'],
+ ['What query latency did your RAG system sustain?','Einweit Tech','300ms'],
  ['How was LLM inference tuned?','Einweit Tech','0.21'],
- ['Does he know Playwright?','Einweit Tech','Playwright'],
- ['Has he used Apache Kafka?','MMF Infotech','Kafka'],
- ['Which forecasting models has he used?','MMF Infotech','Prophet'],
- ['What did he build at ITgeeks?','ITgeeks','chatbot'],
+ ['Do you know Playwright?','Einweit Tech','Playwright'],
+ ['Have you used Apache Kafka?','MMF Infotech','Kafka'],
+ ['Which forecasting models have you used?','MMF Infotech','Prophet'],
+ ['What did you build at ITgeeks?','ITgeeks','chatbot'],
  ['How much faster did invoice rendering get?','ITgeeks','4 seconds'],
- ['Has he automated content pipelines with n8n?','Stirring Minds','n8n'],
+ ['Have you automated content pipelines with n8n?','Stirring Minds','n8n'],
  ['Which project audits videos for compliance?','Brand Guardian','compliance'],
  ['How does Smart Document Q&A handle slow ingestion?','Smart Document','Celery'],
  ['What ID recovery did the player tracking system reach?','Player re-identification','95%'],
- ['What is his notice period?','Education','30-day'],
- ['Where did he study?','Education','Gwalior'],
- ['Has he worked with Kubernetes?',null,null],
- ['Does he know Rust?',null,null],
- ['What is his salary expectation?',null,null],
- ['Has he published research papers?',null,null]
+ ['What is your notice period?','Education','30-day'],
+ ['Where did you study?','Education','Gwalior'],
+ ['Have you worked with Kubernetes?',null,null],
+ ['Do you know Rust?',null,null],
+ ['What is your salary expectation?',null,null],
+ ['Have you published research papers?',null,null]
 ];
 const jacc=(a,b)=>{const A=new Set(a),B=new Set(b);let i=0;A.forEach(x=>{if(B.has(x))i++});return i/Math.max(1,A.size+B.size-i)};
 const docOf=t=>S.docs.find(d=>d.title.toLowerCase().includes(t.toLowerCase()));
-const TPL=['Where has Shivam used {T}?','What did he do with {T}?','Tell me about his work with {T}.','Has he worked on {T}?'];
+const TPL=['Where have you used {T}?','What did you do with {T}?','Tell me about your work with {T}.','Have you worked on {T}?'];
 const genSynthetic=()=>{const out=[];const docDf={};S.docs.forEach(d=>new Set(terms(d.title+' '+d.body)).forEach(w=>docDf[w]=(docDf[w]||0)+1));
   S.docs.forEach(d=>{sentences(d.body).forEach((s,si)=>{const words=s.trim().split(/\s+/).slice(1).map(w=>w.replace(/[^A-Za-z0-9.+#-]/g,'').replace(/\.$/,''));const NOT=new Set(['Shivam','He','It','At','The','A']);const titleW=new Set(S.docs.flatMap(x=>x.title.split(/[^A-Za-z0-9]+/)));const cand=words.filter(w=>w.length>2&&/^[A-Z]|[a-z][A-Z]/.test(w)&&!NOT.has(w)&&!titleW.has(w)&&!w.includes('-'));if(!cand.length)return;const T=cand[si%cand.length].toLowerCase();const raw=s.match(new RegExp('\\b'+T.replace(/[.+#-]/g,'\\$&')+'\\b','i'));
     const term=raw?raw[0]:T;out.push({q:TPL[(d.id+si)%TPL.length].replace('{T}',term),doc:d.title,kw:term,src:'synthetic',df:docDf[stem(T)]||0})})});return out};
@@ -522,7 +594,7 @@ const buildEvalSet=async()=>{
   const cap={};const over=syn.filter(x=>{cap[x.doc]=(cap[x.doc]||0)+1;return cap[x.doc]>3});syn=syn.filter(x=>!over.includes(x));steps.push(['Over the per-document cap (3)',-over.length]);
   steps.push(['Golden questions (hand-written)',gold.length]);
   S.evalSet=[...gold,...syn];steps.push(['Merged evaluation set',S.evalSet.length]);
-  S.evalSteps=steps;renderEvalSet();
+  S.evalSteps=steps;renderEvalSet();$('#evBuild').classList.remove('pri');$('#evRun').classList.add('pri');
 };
 const retrieveFor=async(q,cfg,p)=>{const qt=[...new Set(terms(q))];const lists=[];
   if(cfg.sparse)lists.push(bm25(qt,p.topk));else lists.push([]);
@@ -537,7 +609,7 @@ let evalRun=0;
 const runEval=async()=>{try{await runEval_()}catch(e){$('#evProg').textContent+=' · stopped: '+e.message+' @ '+(window.__last||'');$('#evRun').disabled=false}};
 const runEval_=async()=>{
   if(!S.evalSet)await buildEvalSet();
-  const my=++evalRun,p=P();S.rrFails=0;$('#evRun').disabled=true;
+  const my=++evalRun,p=P();S.rrFails=0;$('#evRun').disabled=true;$('#evProgW').hidden=false;
   if(!S.embedded||S.ceState!=='ready'){$('#evProg').textContent='Waiting for models…';await waitFor(()=>(S.embedded&&S.ceState!=='loading')||S.dense==='failed',120000)}
   const pos=S.evalSet.filter(x=>x.doc),neg=S.evalSet.filter(x=>!x.doc);const total=CFGS.length*pos.length+neg.length;let done=0;const res={},rows=[];
   const tick=()=>{done++;$('#evProg').textContent=`Evaluating ${done} / ${total}`;$('#evBar').style.width=(done/total*100)+'%'};
@@ -551,7 +623,7 @@ const runEval_=async()=>{
 const pct=v=>(v*100).toFixed(0)+'%';
 const renderEvalSet=()=>{const st=S.evalSteps||[];$('#evSteps').innerHTML=st.map(([l,n])=>`<div class="estep"><span>${esc(l)}</span><b class="${n<0?'neg':''}">${n<0?'−'+(-n):n}</b></div>`).join('');
   const syn=(S.evalSet||[]).filter(x=>x.src==='synthetic').slice(0,6);$('#evSample').innerHTML=syn.length?'<p class="small" style="margin:12px 0 6px">Sample of kept synthetic questions</p><div class="toks">'+syn.map(x=>`<span>${esc(x.q)} → ${esc(x.doc.split(':')[0])}</span>`).join('')+'</div>':''};
-const renderEval=()=>{const E=S.evalRes;if(!E)return;$('#evNote').hidden=false;const names=Object.keys(E.res);const ms=[['hit1','Hit@1'],['rec3','Recall@3'],['mrr','MRR'],['ndcg','nDCG@5']];
+const renderEval=()=>{const E=S.evalRes;if(!E)return;$('#evNote').hidden=false;$('#evD').hidden=false;const names=Object.keys(E.res);const ms=[['hit1','Hit@1'],['rec3','Recall@3'],['mrr','MRR'],['ndcg','nDCG@5']];
   $('#evBars').innerHTML=ms.map(([k,l])=>`<div class="emet"><h4>${l}</h4>${names.map(n=>`<div class="erow"><span>${esc(n)}</span><div class="ebar"><i style="width:${(E.res[n][k]*100).toFixed(0)}%"></i></div><b>${k==='mrr'?E.res[n][k].toFixed(2):pct(E.res[n][k])}</b></div>`).join('')}</div>`).join('');
   const ans=E.rows.filter(r=>r.answered).length,ctx=E.rows.filter(r=>r.ctxHit).length,ref=E.negRows.filter(r=>!r.answered).length;
   $('#evKpi').innerHTML=[[pct(ctx/Math.max(1,E.rows.length)),'context recall','expected keyword found in the chunks sent to the answer'],[pct(ans/Math.max(1,E.rows.length)),'answer rate','answerable questions that passed the guard'],[pct(ref/Math.max(1,E.negRows.length)),'correct refusals','out-of-scope questions the guard blocked']].map(([v,l,d])=>`<div class="ekpi"><b>${v}</b><span>${l}</span><small>${d}</small></div>`).join('');
@@ -567,7 +639,9 @@ outs.forEach(k=>$('#'+k).addEventListener('input',()=>{showOut();clearTimeout(de
 $('#rrMode').addEventListener('change',()=>{renderOff();if($('#rrMode').value!=='cohere'||$('#coKey').value.trim())run()});
 try{const k=sessionStorage.getItem('coKey');if(k)$('#coKey').value=k}catch(e){}
 $('#coKey').addEventListener('change',()=>{try{sessionStorage.setItem('coKey',$('#coKey').value.trim())}catch(e){}run()});
-$('#coClear').onclick=()=>{$('#coKey').value='';try{sessionStorage.removeItem('coKey')}catch(e){}};
+const keyBtn=()=>{$('#coClear').disabled=!$('#coKey').value.trim()};$('#coKey').addEventListener('input',keyBtn);
+$('#coClear').onclick=()=>{$('#coKey').value='';try{sessionStorage.removeItem('coKey')}catch(e){}keyBtn()};keyBtn();
+$('#resetAll').onclick=()=>{document.querySelectorAll('.ctl input[type=range]').forEach(i=>i.value=i.defaultValue);document.querySelectorAll('.ctl input[type=checkbox]').forEach(i=>i.checked=i.defaultChecked);$('#rrMode').value='ce';showOut();renderOff();buildIndex();run()};
 ['hm','hefc'].forEach(k=>$('#'+k).addEventListener('input',()=>{showOut();clearTimeout(deb);deb=setTimeout(()=>{buildHNSW();info();run()},300)}));
 $('#hef').addEventListener('input',()=>{showOut();clearTimeout(deb);deb=setTimeout(run,300)});
 $('#exact').addEventListener('change',run);
