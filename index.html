@@ -93,6 +93,7 @@ mark{background:rgba(139,124,246,.28);color:var(--ink);border-radius:3px;padding
 .toks span.x{opacity:.45;text-decoration:line-through}
 .empty{color:var(--mute);padding:30px 6px;text-align:center}
 
+
 /* controls */
 .ctl{padding:16px;display:grid;gap:14px}
 .ctl h3{font-size:15px}
@@ -108,13 +109,43 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .sep{height:1px;background:var(--line)}
 textarea{width:100%;min-height:150px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--deep);font:13px/1.5 "JetBrains Mono",monospace;resize:vertical;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
 .small{font-size:12.5px;color:var(--mute)}
+.evp{padding:clamp(16px,2.4vw,26px)}
+.evhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.evhead h2{font-size:clamp(24px,3vw,32px)}
+.evgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px}
+@media(max-width:900px){.evgrid{grid-template-columns:1fr}}
+.evgrid h3{font-size:15px;margin-bottom:10px}
+.esteps{display:grid;gap:6px}
+.estep{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--deep);border:1px solid var(--line);font-size:13.5px}
+.estep b{font:600 13px "JetBrains Mono",monospace}.estep b.neg{color:var(--bad)}
+.estep:last-child{border-color:rgba(139,124,246,.5)}.estep:last-child b{color:var(--acc)}
+.eprog{height:6px;border-radius:9px;background:#111113;overflow:hidden;margin-bottom:6px}.eprog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.emet{margin-top:12px}.emet h4{margin:0 0 6px;font:600 13px Inter,sans-serif;color:#cfcfd4}
+.erow{display:grid;grid-template-columns:120px minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:12.5px;color:var(--mute);margin:4px 0}
+.erow b{font:600 12px "JetBrains Mono",monospace;color:var(--ink);text-align:right}
+.ebar{height:10px;border-radius:6px;background:#111113;overflow:hidden}.ebar i{display:block;height:100%;background:var(--acc)}
+.erow:last-child .ebar i{background:var(--ok)}
+.ekpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+@media(max-width:520px){.ekpis{grid-template-columns:1fr}}
+.ekpi{padding:12px;border-radius:12px;background:var(--deep);border:1px solid var(--line);display:grid;gap:2px}
+.ekpi b{font:600 24px Poppins,sans-serif}.ekpi span{font-size:13px}.ekpi small{font-size:12px;color:var(--mute)}
+.evd{margin-top:18px}.evd summary{cursor:pointer;font-size:14px;color:#cfcfd4;min-height:36px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500}
+td.ok{color:var(--ok)}td.bad{color:var(--bad)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}}
+.hn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+@media(max-width:600px){.hn{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hn div{padding:10px;border-radius:12px;background:var(--deep);border:1px solid var(--line);display:grid;gap:2px}
+.hn b{font:600 13px "JetBrains Mono",monospace}.hn span{font-size:12px;color:var(--mute)}
 select.sel,.keyin{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--deep);font-size:14px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
 .keyin{font-family:"JetBrains Mono",monospace;font-size:16px}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap}
 .btnrow .btn{min-height:38px;padding:0 14px;font-size:13px}
 footer{color:var(--mute);font-size:13px;padding:26px 0 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll(".stack td:not([data-l])")){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest("table").rows[0].cells[i]?.textContent||""}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <nav aria-label="Main">
@@ -165,6 +196,10 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;display:flex;justify
         <div class="sw"><label for="useBm25">Sparse · BM25</label><input type="checkbox" id="useBm25" checked></div>
         <div class="sw"><label for="useVec">Dense · all-MiniLM-L6-v2</label><input type="checkbox" id="useVec" checked></div>
         <p class="small mono" style="margin:-8px 0 0">model: <span id="m-dense">waiting…</span></p>
+        <div class="knob"><label for="hm">HNSW m (links per node)<output id="hmO"></output></label><input type="range" id="hm" min="2" max="32" value="16"></div>
+        <div class="knob"><label for="hefc">HNSW ef_construct<output id="hefcO"></output></label><input type="range" id="hefc" min="4" max="200" value="100"></div>
+        <div class="knob"><label for="hef">HNSW ef (search beam)<output id="hefO"></output></label><input type="range" id="hef" min="1" max="64" value="16"></div>
+        <div class="sw"><label for="exact">Exact search instead of HNSW</label><input type="checkbox" id="exact"></div>
         <div class="sw"><label for="useRr">Re-ranker</label><input type="checkbox" id="useRr" checked></div>
         <div class="knob"><label for="rrMode">Re-ranker model</label><select id="rrMode" class="sel"><option value="ce">ms-marco-MiniLM-L-6-v2 · in browser, free</option><option value="cohere">Cohere rerank-v3.5 · your API key</option></select></div>
         <p class="small mono" style="margin:-8px 0 0">cross-encoder: <span id="m-ce">waiting…</span></p>
@@ -180,8 +215,21 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px;display:flex;justify
     </div>
   </div>
 
+  <section class="card" style="margin-top:14px" id="eval" aria-labelledby="evh">
+    <div class="panel evp">
+      <div class="evhead"><div><h2 id="evh">Evaluation</h2><p class="small" style="margin:6px 0 0;max-width:62em">How I check a RAG pipeline before shipping it: a hand-written golden set (including questions that must be refused) is merged with synthetic questions generated from the corpus, after quality checks. Then every retriever setup is scored on the same set. In production these runs are traced in LangSmith; here they run in your browser.</p></div>
+        <div class="btnrow"><button class="btn" type="button" id="evBuild">Build eval set</button><button class="btn light" type="button" id="evRun">Run evaluation</button></div></div>
+      <div class="evgrid">
+        <div><h3>Dataset build &amp; merge checks</h3><div id="evSteps" class="esteps"><p class="empty">Press “Build eval set”.</p></div><div id="evSample"></div></div>
+        <div><h3>Retrieval metrics</h3><div class="eprog"><i id="evBar"></i></div><p class="small mono" id="evProg">Not run yet</p><div id="evBars"></div><div id="evKpi" class="ekpis"></div><p class="small" id="evNote" style="margin:12px 0 0" hidden>Read with care: synthetic questions are generated from keywords in the corpus, which flatters BM25. That bias is the reason the hand-written golden set (paraphrased questions plus must-refuse questions) is kept separate and always included.</p></div>
+      </div>
+      <details class="evd"><summary>Per-question results (hybrid + rerank)</summary><div class="scroll" id="evTable"><p class="empty">Run the evaluation to fill this.</p></div></details>
+    </div>
+    <div class="cap">Golden set + synthetic data<span>Hit@1 · Recall@3 · MRR · nDCG@5 · context recall · refusals</span></div>
+  </section>
+
   <footer>
-    <span>Runs client-side on GitHub Pages. Sparse: BM25. Dense: all-MiniLM-L6-v2 (384-d) via transformers.js. Hybrid: reciprocal rank fusion. Re-rank: ms-marco cross-encoder in the browser, or Cohere rerank-v3.5 with your key. Models download once (~45 MB) and are cached.</span>
+    <span>Runs client-side on GitHub Pages. Sparse: BM25. Dense: all-MiniLM-L6-v2 (384-d) via transformers.js, indexed with HNSW (as in Qdrant). Evaluation: golden set + checked synthetic questions. Hybrid: reciprocal rank fusion. Re-rank: ms-marco cross-encoder in the browser, or Cohere rerank-v3.5 with your key. Models download once (~45 MB) and are cached.</span>
     <span>Built by <a href="https://portfolio-51ar356.vercel.app/">Shivam Mehta</a></span>
   </footer>
 </main>
@@ -229,27 +277,48 @@ const terms=t=>tok(t).filter(w=>!STOP.has(w)).map(stem);
 
 /* state */
 let S={docs:[],chunks:[],bm:null,run:null,sel:'answer',emb:null,ce:null,ceTok:null,T:null,dense:'loading',ceState:'loading',embedded:false};
-const P=()=>({chunk:+$('#chunk').value,overlap:+$('#overlap').value,topk:+$('#topk').value,rrfk:+$('#rrfk').value,ctxn:+$('#ctxn').value,guard:+$('#guard').value,bm25:$('#useBm25').checked,vec:$('#useVec').checked,rr:$('#useRr').checked,mode:$('#rrMode').value,key:$('#coKey').value.trim()});
+const P=()=>({chunk:+$('#chunk').value,overlap:+$('#overlap').value,topk:+$('#topk').value,rrfk:+$('#rrfk').value,ctxn:+$('#ctxn').value,guard:+$('#guard').value,bm25:$('#useBm25').checked,vec:$('#useVec').checked,rr:$('#useRr').checked,mode:$('#rrMode').value,key:$('#coKey').value.trim(),hm:+$('#hm').value,hefc:+$('#hefc').value,hef:+$('#hef').value,exact:$('#exact').checked});
 
 /* models: all-MiniLM-L6-v2 (dense, 384-d) and ms-marco-MiniLM-L-6-v2 (cross-encoder), via transformers.js in the browser */
 const TJS='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6';
 const prog={};
 const progFn=tag=>p=>{if(p.status==='progress'&&p.total){prog[tag+p.file]=[p.loaded,p.total];const all=Object.entries(prog).filter(([k])=>k.startsWith(tag));const l=all.reduce((a,[,v])=>a+v[0],0),t=all.reduce((a,[,v])=>a+v[1],0);setModelMsg(tag,`downloading ${(l/1048576).toFixed(1)} / ${(t/1048576).toFixed(1)} MB`)}};
 const setModelMsg=(tag,msg)=>{$('#m-'+tag).textContent=msg};
+const WCODE=`import {pipeline,AutoTokenizer,AutoModelForSequenceClassification,env} from '${TJS}';
+env.allowLocalModels=false;
+let emb,tok,ce,chain=Promise.resolve();
+const prog=p=>{if(p.status==='progress'&&p.total)postMessage({type:'progress',file:p.file,loaded:p.loaded,total:p.total})};
+const handle=async({id,op,args})=>{try{
+  if(op==='load-dense'){emb=await pipeline('feature-extraction','Xenova/all-MiniLM-L6-v2',{dtype:'q8',progress_callback:prog});postMessage({id,ok:true})}
+  else if(op==='load-ce'){tok=await AutoTokenizer.from_pretrained('Xenova/ms-marco-MiniLM-L-6-v2');ce=await AutoModelForSequenceClassification.from_pretrained('Xenova/ms-marco-MiniLM-L-6-v2',{dtype:'q8',progress_callback:prog});postMessage({id,ok:true})}
+  else if(op==='embed'){const o=await emb(args.texts,{pooling:'mean',normalize:true});postMessage({id,ok:true,data:o.tolist()})}
+  else if(op==='rerank'){const inp=tok(args.qs,{text_pair:args.ds,padding:true,truncation:true,max_length:256});const {logits}=await ce(inp);postMessage({id,ok:true,data:logits.tolist().map(r=>r[0])})}
+}catch(err){postMessage({id,ok:false,err:String(err&&err.message||err)})}};
+self.onmessage=e=>{chain=chain.then(()=>handle(e.data))};`;
+const WURL=URL.createObjectURL(new Blob([WCODE],{type:'text/javascript'}));
+class ModelWorker{
+  constructor(kind){this.kind=kind;this.n=0;this.pend=new Map();this.restarts=0;this.spawn()}
+  spawn(){this.w=new Worker(WURL,{type:'module'});
+    this.w.onmessage=e=>{const m=e.data;if(m.type==='progress'){progFn(this.kind)({status:'progress',file:m.file,loaded:m.loaded,total:m.total});return}const p=this.pend.get(m.id);if(!p)return;this.pend.delete(m.id);clearTimeout(p.t);m.ok?p.res(m.data):p.rej(new Error(m.err))};
+    this.w.onerror=e=>{e.preventDefault();this.pend.forEach(p=>{clearTimeout(p.t);p.rej(new Error(e.message||'worker error'))});this.pend.clear()};
+    this.loaded=this.send('load-'+this.kind,{},240000)}
+  send(op,args,ms){const id=++this.n;return new Promise((res,rej)=>{const t=setTimeout(()=>{this.pend.delete(id);rej(new Error(op+' timed out'));this.restart()},ms);this.pend.set(id,{res,rej,t});this.w.postMessage({id,op,args})})}
+  async call(op,args,ms=20000){await this.loaded;return this.send(op,args,ms)}
+  restart(){this.restarts++;this.w.terminate();this.pend.forEach(p=>{clearTimeout(p.t);p.rej(new Error('model restarted'))});this.pend.clear();this.spawn()}
+}
 const loadModels=async()=>{
-  try{S.T=await import(TJS);S.T.env.allowLocalModels=false}catch(e){S.dense='failed';S.ceState='failed';setModelMsg('dense','could not load transformers.js');setModelMsg('ce','could not load transformers.js');return}
-  const d=(async()=>{try{S.emb=await S.T.pipeline('feature-extraction','Xenova/all-MiniLM-L6-v2',{progress_callback:progFn('dense'),dtype:'q8'});S.dense='ready';setModelMsg('dense','ready · 384-d');await embedChunks()}catch(e){S.dense='failed';setModelMsg('dense','failed: '+e.message)}})();
-  const c=(async()=>{try{S.ceTok=await S.T.AutoTokenizer.from_pretrained('Xenova/ms-marco-MiniLM-L-6-v2');S.ce=await S.T.AutoModelForSequenceClassification.from_pretrained('Xenova/ms-marco-MiniLM-L-6-v2',{progress_callback:progFn('ce'),dtype:'q8'});S.ceState='ready';setModelMsg('ce','ready')}catch(e){S.ceState='failed';setModelMsg('ce','failed: '+e.message)}})();
-  await Promise.all([d,c]);
+  try{S.W={dense:new ModelWorker('dense'),ce:new ModelWorker('ce')}}catch(e){S.dense='failed';S.ceState='failed';setModelMsg('dense','workers unavailable');setModelMsg('ce','workers unavailable');return}
+  S.W.dense.loaded.then(async()=>{S.dense='ready';setModelMsg('dense','ready · 384-d · web worker');await embedChunks()},e=>{S.dense='failed';setModelMsg('dense','failed: '+e.message)});
+  S.W.ce.loaded.then(()=>{S.ceState='ready';setModelMsg('ce','ready · web worker')},e=>{S.ceState='failed';setModelMsg('ce','failed: '+e.message)});
 };
-const embed=async texts=>{const out=await S.emb(texts,{pooling:'mean',normalize:true});return out.tolist().map(a=>Float32Array.from(a))};
-const embedChunks=async()=>{if(S.dense!=='ready')return;S.embedded=false;const t0=performance.now();const vs=await embed(S.chunks.map(c=>c.title+'. '+c.text));S.chunks.forEach((c,i)=>c.e=vs[i]);S.embedded=true;S.embedMs=performance.now()-t0;info()};
+const embed=async texts=>(await S.W.dense.call('embed',{texts},30000)).map(a=>Float32Array.from(a));
+const embedChunks=async()=>{if(S.dense!=='ready')return;S.embedded=false;const t0=performance.now();const vs=await embed(S.chunks.map(c=>c.title+'. '+c.text));S.chunks.forEach((c,i)=>c.e=vs[i]);S.embedMs=performance.now()-t0;S.embedded=true;buildHNSW();info()};
 const waitFor=async(cond,ms=60000)=>{const t0=Date.now();while(!cond()){if(Date.now()-t0>ms)return false;await new Promise(r=>setTimeout(r,150))}return true};
 
 /* index (BM25 is synchronous; dense vectors are filled in by embedChunks) */
 const parseDocs=txt=>txt.split(/\n\s*---\s*\n/).map(s=>s.trim()).filter(Boolean).map((s,i)=>{const [t,...b]=s.split('\n');return{id:i,title:t.trim(),body:b.join(' ').trim()||t}});
 const chunkDocs=(docs,size,ov)=>{const out=[];const step=Math.max(5,size-Math.min(ov,size-5));docs.forEach(d=>{const w=d.body.split(/\s+/);for(let s=0;s<w.length;s+=step){out.push({id:out.length,doc:d.id,title:d.title,text:w.slice(s,s+size).join(' ')});if(s+size>=w.length)break}});return out};
-const info=()=>{$('#corpusInfo').textContent=`${S.docs.length} documents · ${S.chunks.length} chunks · BM25 in ${S.indexMs.toFixed(1)} ms`+(S.embedded?` · embedded in ${S.embedMs.toFixed(0)} ms`:S.dense==='ready'?' · embedding…':'')};
+const info=()=>{$('#corpusInfo').textContent=`${S.docs.length} documents · ${S.chunks.length} chunks · BM25 in ${S.indexMs.toFixed(1)} ms`+(S.embedded?` · embedded in ${S.embedMs.toFixed(0)} ms · HNSW built in ${(S.hnswMs||0).toFixed(1)} ms`:S.dense==='ready'?' · embedding…':'')};
 const buildIndex=()=>{
   const t0=performance.now(),p=P();
   S.chunks=chunkDocs(S.docs,p.chunk,p.overlap);
@@ -262,12 +331,12 @@ const buildIndex=()=>{
 
 /* pipeline stages */
 const bm25=(qt,k)=>{const {df,N,avg}=S.bm,k1=1.5,b=.75;return S.chunks.map(c=>{let s=0;const tf={};c.terms.forEach(w=>tf[w]=(tf[w]||0)+1);qt.forEach(w=>{if(!tf[w])return;const idf=Math.log(1+(N-df[w]+.5)/(df[w]+.5));s+=idf*tf[w]*(k1+1)/(tf[w]+k1*(1-b+b*c.terms.length/avg))});return{c,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k)};
-const dense=async(q,k)=>{const [qv]=await embed([q]);return S.chunks.map(c=>{let s=0;for(let i=0;i<qv.length;i++)s+=qv[i]*c.e[i];return{c,s}}).sort((a,b)=>b.s-a.s).slice(0,k)};
+const denseSearch=async(q,k)=>{const [qv]=await embed([q]);const exact=S.chunks.map(c=>{let s=0;for(let i=0;i<qv.length;i++)s+=qv[i]*c.e[i];return{c,s}}).sort((a,b)=>b.s-a.s).slice(0,k);const p=P();if(p.exact||!S.hnsw)return{hits:exact,visited:S.chunks.length,recall:1,mode:'exact',path:[]};const r=S.hnsw.search(qv,k,Math.max(p.hef,k));const hits=r.hits.map(x=>({c:S.chunks[x.i],s:x.s}));const ex=new Set(exact.map(x=>x.c.id));return{hits,visited:r.visited,recall:hits.filter(x=>ex.has(x.c.id)).length/Math.max(1,exact.length),mode:'hnsw',path:r.path}};
 const rrf=(lists,k)=>{const m=new Map();lists.forEach((l,li)=>l.forEach((x,r)=>{const e=m.get(x.c.id)||{c:x.c,s:0,ranks:[null,null]};e.s+=1/(k+r+1);e.ranks[li]=r+1;m.set(x.c.id,e)}));return[...m.values()].sort((a,b)=>b.s-a.s)};
 const sig=x=>1/(1+Math.exp(-x));
 const lexCov=(qt,c)=>{const {df,N}=S.bm,idf=w=>Math.log(1+(N+1)/((df[w]||0)+.5)),cs=new Set(c.terms);let hit=0,all=0;new Set(qt).forEach(w=>{all+=idf(w);if(cs.has(w))hit+=idf(w)});return all?hit/all:0};
 const RR_MAX=12;
-const ceRerank=async(q,cands)=>{if(!cands.length)return[];const inp=S.ceTok(cands.map(()=>q),{text_pair:cands.map(x=>x.c.text),padding:true,truncation:true});const {logits}=await S.ce(inp);const v=logits.tolist().map(r=>sig(r[0]));return cands.map((x,i)=>({...x,rr:v[i]})).sort((a,b)=>b.rr-a.rr)};
+const ceRerank=async(q,cands)=>{if(!cands.length)return[];const v=(await S.W.ce.call('rerank',{qs:cands.map(()=>q),ds:cands.map(x=>x.c.text)},20000)).map(sig);return cands.map((x,i)=>({...x,rr:v[i]})).sort((a,b)=>b.rr-a.rr)};
 const cohereRerank=async(q,cands,key)=>{if(!cands.length)return[];const r=await fetch('https://api.cohere.com/v2/rerank',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'rerank-v3.5',query:q,documents:cands.map(x=>x.c.title+'. '+x.c.text),top_n:cands.length})});if(!r.ok){let m='HTTP '+r.status;try{m+=': '+((await r.json()).message||'')}catch(e){}throw new Error(m)}const j=await r.json();return j.results.map(o=>({...cands[o.index],rr:o.relevance_score}))};
 const sentences=t=>t.match(/[^.!?]+[.!?]?/g)||[t];
 const compose=(qt,ctx)=>{const qs=new Set(qt);const sc=[];ctx.forEach((x,ci)=>sentences(x.c.text).forEach(s=>{const st=new Set(terms(s));let h=0;qs.forEach(w=>{if(st.has(w))h++});if(h&&s.trim().split(/\s+/).length>3)sc.push({s:s.trim(),h,ci})}));sc.sort((a,b)=>b.h-a.h||a.ci-b.ci);const pick=[];sc.forEach(x=>{if(pick.length<3&&!pick.some(p=>p.s===x.s))pick.push(x)});if(!pick.length&&ctx[0])pick.push({s:sentences(ctx[0].c.text)[0].trim(),ci:0});return pick};
@@ -277,7 +346,7 @@ const NODES=[
  {id:'query',t:'Query',s:'raw question',col:0},
  {id:'norm',t:'Normalize',s:'tokens, stopwords, stems',col:1},
  {id:'bm25',t:'Sparse · BM25',s:'keyword relevance',col:2},
- {id:'vec',t:'Dense · MiniLM',s:'384-d embeddings',col:2},
+ {id:'vec',t:'Dense · MiniLM',s:'384-d → HNSW index',col:2},
  {id:'rrf',t:'RRF fusion',s:'hybrid merge',col:3},
  {id:'rr',t:'Re-rank',s:'cross-encoder',col:4},
  {id:'guard',t:'Grounding guard',s:'enough evidence?',col:5},
@@ -315,7 +384,7 @@ const run=async()=>{
     if(S.dense==='failed'){setNode('vec','blocked','model failed','');R.denseSkipped=true}
     else{
       if(!S.embedded){setNode('vec','run','loading model','');$('#status').textContent='Loading the embedding model (first run only)…';await waitFor(()=>S.embedded||S.dense==='failed');if(my!==runId)return}
-      if(S.embedded){t=performance.now();R.vs=await dense(q,p.topk);R.t.vec=performance.now()-t;if(my!==runId)return;setNode('vec','done',R.vs.length+' hits',R.t.vec.toFixed(1)+'ms')}
+      if(S.embedded){t=performance.now();R.hn=await denseSearch(q,p.topk);R.vs=R.hn.hits;R.t.vec=performance.now()-t;if(my!==runId)return;setNode('vec','done',R.vs.length+' hits · '+R.hn.visited+' visited',R.t.vec.toFixed(0)+'ms')}
       else{setNode('vec','blocked','model failed','');R.denseSkipped=true}
     }
   }else setNode('vec','','off','');
@@ -363,7 +432,7 @@ const INFO={
  query:['Query','The question exactly as typed. Dense search and the re-ranker use it as is.'],
  norm:['Normalize','Lower-cased, split into tokens, stopwords dropped and light stemming applied. These terms feed BM25 and highlight matches.'],
  bm25:['Sparse retrieval · BM25','Okapi BM25 (k1 1.5, b 0.75): term frequency × inverse document frequency, normalised by chunk length. Wins on exact names like Kafka or FastAPI.'],
- vec:['Dense retrieval · all-MiniLM-L6-v2','Every chunk is embedded into a 384-dimension vector by a sentence-transformer running in your browser (transformers.js, ONNX). The query is embedded the same way and matched by cosine similarity, so meaning matches even without shared words.'],
+ vec:['Dense retrieval · all-MiniLM-L6-v2 + HNSW','Every chunk is embedded into a 384-dimension vector by a sentence-transformer running in your browser (transformers.js, ONNX). Vectors go into an HNSW graph, the same approximate-nearest-neighbour index Qdrant uses, with Qdrant-style m, ef_construct and ef. The query walks down the graph layers instead of scanning every vector.'],
  rrf:['Hybrid fusion · reciprocal rank fusion','Merges the sparse and dense rankings by position, not raw score: score = Σ 1 / (k + rank). Chunks found by both retrievers rise to the top.'],
  rr:['Re-ranker','A cross-encoder reads the query and each of the top 12 fused candidates together and scores relevance 0 to 1. Default: ms-marco-MiniLM-L-6-v2 in your browser. With your API key: Cohere rerank-v3.5. Only the best few go to the answer step.'],
  guard:['Grounding guard','Evidence = the higher of the re-ranker’s relevance for the top chunk and the IDF-weighted share of query keywords found in the context (rare words like “Kubernetes” count most). Below the threshold, the pipeline refuses instead of guessing.'],
@@ -376,7 +445,7 @@ const inspect=()=>{
   if(id==='query')body=`<div class="answer">${esc(R.q)}</div>`;
   if(id==='norm')body=`<div class="toks">${R.all.map(w=>{const keep=!STOP.has(w);return`<span class="${keep?'':'x'}">${esc(keep?stem(w):w)}</span>`}).join('')}</div>`;
   if(id==='bm25')body=R.p.bm25?rowList(R.bm,qt,x=>[x.s.toFixed(2),x.s]):'<p class="empty">BM25 is switched off in settings.</p>';
-  if(id==='vec')body=!R.p.vec?'<p class="empty">Dense search is switched off in settings.</p>':R.denseSkipped?'<p class="empty">The embedding model could not load, so this run used BM25 only.</p>':rowList(R.vs,qt,x=>['cos '+x.s.toFixed(3),x.s]);
+  if(id==='vec')body=!R.p.vec?'<p class="empty">Dense search is switched off in settings.</p>':R.denseSkipped?'<p class="empty">The embedding model could not load, so this run used BM25 only.</p>':(R.hn.mode==='hnsw'?(()=>{const st=S.hnsw.stats();return`<div class="hn"><div><b>${st.layers}</b><span>graph layers</span></div><div><b>${st.per.map((n,i)=>'L'+i+' '+n).reverse().join(' · ')}</b><span>nodes per layer</span></div><div><b>${R.hn.visited} / ${S.chunks.length}</b><span>distance checks</span></div><div><b>${(R.hn.recall*100).toFixed(0)}%</b><span>recall vs exact search</span></div></div><p class="small" style="margin:0 0 10px">m ${R.p.hm} · ef_construct ${R.p.hefc} · ef ${R.p.hef} · ${st.edges} edges · entry chunk ${st.entry}. With a corpus this small HNSW barely saves work; at Qdrant scale it is what keeps search sub-linear.</p>`})():'<p class="small" style="margin:0 0 10px">Exact (brute-force) search over every vector.</p>')+rowList(R.vs,qt,x=>['cos '+x.s.toFixed(3),x.s]);
   if(id==='rrf')body=rowList(R.fused.slice(0,10),qt,x=>[x.s.toFixed(4),x.s,`<br><span class="small mono">BM25 rank ${x.ranks[0]??'–'} · dense rank ${x.ranks[1]??'–'}</span>`]);
   if(id==='rr')body=R.err?`<div class="answer">Re-ranker skipped: ${esc(R.err)}. Fused order was used instead.</div>`:R.rrUsed?`<p class="small" style="margin:0 0 10px">Scored by <b>${R.rrUsed==='cohere'?'Cohere rerank-v3.5':'ms-marco-MiniLM-L-6-v2'}</b></p>`+rowList(R.ranked.slice(0,8),qt,x=>[(x.rr*100).toFixed(1)+'%',x.rr]):'<p class="empty">Re-ranker is off; fused order is used as is.</p>';
   if(id==='guard')body=`<div class="answer">Re-ranker relevance <b>${(R.rel*100).toFixed(1)}%</b> · keyword coverage <b>${(R.cov*100).toFixed(0)}%</b> → evidence <b>${(R.conf*100).toFixed(1)}%</b>; threshold is <b>${(R.p.guard*100).toFixed(0)}%</b>. ${R.pass?'<span style="color:var(--ok)">Passed</span>: the answer step may use the context.':'<span style="color:var(--bad)">Blocked</span>: not enough grounding, so no answer is generated.'}</div>`;
@@ -387,9 +456,111 @@ const inspect=()=>{
 };
 $('#ins').addEventListener('click',e=>{if(e.target.closest('sup')){S.sel='rr';renderSel();inspect()}});
 
+
+/* ---------- HNSW (the graph index Qdrant uses for dense vectors) ---------- */
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+class HNSW{
+  constructor(vecs,M,efC){this.V=vecs;this.M=M;this.M0=2*M;this.efC=efC;this.mL=1/Math.log(Math.max(2,M));this.N=[];this.L=[];this.entry=-1;this.maxL=-1;this.r=rng(42);vecs.forEach((_,i)=>this.insert(i))}
+  d(q,i){const v=this.V[i];let s=0;for(let k=0;k<v.length;k++)s+=q[k]*v[k];return 1-s}
+  layer(q,eps,ef,l,vis){const seen=new Set(eps);let C=eps.map(i=>[this.d(q,i),i]),W=C.slice().sort((a,b)=>a[0]-b[0]);vis.n+=eps.length;
+    while(C.length){C.sort((a,b)=>a[0]-b[0]);const [dc,c]=C.shift();if(W.length>=ef&&dc>W[W.length-1][0])break;
+      for(const e of (this.N[c][l]||[])){if(seen.has(e))continue;seen.add(e);vis.n++;const de=this.d(q,e);if(W.length<ef||de<W[W.length-1][0]){C.push([de,e]);W.push([de,e]);W.sort((a,b)=>a[0]-b[0]);if(W.length>ef)W.pop()}}}
+    return W}
+  insert(i){const q=this.V[i],lv=Math.floor(-Math.log(1-this.r())*this.mL);this.L[i]=lv;this.N[i]=[...Array(lv+1)].map(()=>[]);
+    if(this.entry<0){this.entry=i;this.maxL=lv;return}
+    let ep=[this.entry];const vis={n:0};
+    for(let l=this.maxL;l>lv;l--)ep=[this.layer(q,ep,1,l,vis)[0][1]];
+    for(let l=Math.min(lv,this.maxL);l>=0;l--){const W=this.layer(q,ep,this.efC,l,vis),mx=l?this.M:this.M0;
+      this.N[i][l]=W.slice(0,mx).map(x=>x[1]);
+      this.N[i][l].forEach(n=>{const nl=this.N[n][l];nl.push(i);if(nl.length>mx){const v=this.V[n];nl.sort((a,b)=>this.d(v,a)-this.d(v,b));nl.length=mx}});
+      ep=W.map(x=>x[1])}
+    if(lv>this.maxL){this.maxL=lv;this.entry=i}}
+  search(q,k,ef){const vis={n:0};let ep=[this.entry];const path=[];
+    for(let l=this.maxL;l>0;l--){ep=[this.layer(q,ep,1,l,vis)[0][1]];path.push(ep[0])}
+    const W=this.layer(q,ep,Math.max(ef,k),0,vis);return{hits:W.slice(0,k).map(([d,i])=>({i,s:1-d})),visited:vis.n,path}}
+  stats(){const per=[];this.L.forEach(lv=>{for(let l=0;l<=lv;l++)per[l]=(per[l]||0)+1});const edges=this.N.reduce((a,n)=>a+n.reduce((b,x)=>b+x.length,0),0);return{layers:this.maxL+1,per,edges,entry:this.entry}}
+}
+const buildHNSW=()=>{if(!S.embedded)return;const p=P(),t0=performance.now();S.hnsw=new HNSW(S.chunks.map(c=>c.e),p.hm,p.hefc);S.hnswMs=performance.now()-t0};
+
+/* ---------- golden set, synthetic generation, merge checks, metrics ---------- */
+const GOLD=[
+ ['Has he built a production RAG system?','Einweit Tech','RAG'],
+ ['What query latency did his RAG system sustain?','Einweit Tech','300ms'],
+ ['How was LLM inference tuned?','Einweit Tech','0.21'],
+ ['Does he know Playwright?','Einweit Tech','Playwright'],
+ ['Has he used Apache Kafka?','MMF Infotech','Kafka'],
+ ['Which forecasting models has he used?','MMF Infotech','Prophet'],
+ ['What did he build at ITgeeks?','ITgeeks','chatbot'],
+ ['How much faster did invoice rendering get?','ITgeeks','4 seconds'],
+ ['Has he automated content pipelines with n8n?','Stirring Minds','n8n'],
+ ['Which project audits videos for compliance?','Brand Guardian','compliance'],
+ ['How does Smart Document Q&A handle slow ingestion?','Smart Document','Celery'],
+ ['What ID recovery did the player tracking system reach?','Player re-identification','95%'],
+ ['What is his notice period?','Education','30-day'],
+ ['Where did he study?','Education','Gwalior'],
+ ['Has he worked with Kubernetes?',null,null],
+ ['Does he know Rust?',null,null],
+ ['What is his salary expectation?',null,null],
+ ['Has he published research papers?',null,null]
+];
+const jacc=(a,b)=>{const A=new Set(a),B=new Set(b);let i=0;A.forEach(x=>{if(B.has(x))i++});return i/Math.max(1,A.size+B.size-i)};
+const docOf=t=>S.docs.find(d=>d.title.toLowerCase().includes(t.toLowerCase()));
+const TPL=['Where has Shivam used {T}?','What did he do with {T}?','Tell me about his work with {T}.','Has he worked on {T}?'];
+const genSynthetic=()=>{const out=[];const docDf={};S.docs.forEach(d=>new Set(terms(d.title+' '+d.body)).forEach(w=>docDf[w]=(docDf[w]||0)+1));
+  S.docs.forEach(d=>{sentences(d.body).forEach((s,si)=>{const words=s.trim().split(/\s+/).slice(1).map(w=>w.replace(/[^A-Za-z0-9.+#-]/g,'').replace(/\.$/,''));const NOT=new Set(['Shivam','He','It','At','The','A']);const titleW=new Set(S.docs.flatMap(x=>x.title.split(/[^A-Za-z0-9]+/)));const cand=words.filter(w=>w.length>2&&/^[A-Z]|[a-z][A-Z]/.test(w)&&!NOT.has(w)&&!titleW.has(w)&&!w.includes('-'));if(!cand.length)return;const T=cand[si%cand.length].toLowerCase();const raw=s.match(new RegExp('\\b'+T.replace(/[.+#-]/g,'\\$&')+'\\b','i'));
+    const term=raw?raw[0]:T;out.push({q:TPL[(d.id+si)%TPL.length].replace('{T}',term),doc:d.title,kw:term,src:'synthetic',df:docDf[stem(T)]||0})})});return out};
+const buildEvalSet=async()=>{
+  const steps=[];const gold=GOLD.map(([q,d,kw])=>({q,doc:d?docOf(d)?.title:null,kw,src:'golden'})).filter(x=>x.doc!==undefined);
+  let syn=genSynthetic();const seenQ=new Set();syn=syn.filter(x=>{const k=x.q.toLowerCase();if(seenQ.has(k))return false;seenQ.add(k);return true});steps.push(['Synthetic questions generated',syn.length]);
+  const short=syn.filter(x=>x.q.split(/\s+/).length<4);syn=syn.filter(x=>!short.includes(x));steps.push(['Too short (< 4 words)',-short.length]);
+  const amb=syn.filter(x=>x.df>1);syn=syn.filter(x=>x.df<=1);steps.push(['Ambiguous label (keyword in several docs)',-amb.length]);
+  const ung=syn.filter(x=>!(docOf(x.doc)?.body||'').toLowerCase().includes(x.kw.toLowerCase()));syn=syn.filter(x=>!ung.includes(x));steps.push(['Label not grounded in its doc',-ung.length]);
+  const pool=[...gold];const exact=[];syn=syn.filter(x=>{const t=terms(x.q);if(pool.some(y=>jacc(t,terms(y.q))>=.6)){exact.push(x);return false}pool.push(x);return true});steps.push(['Lexical duplicates (Jaccard ≥ 0.6)',-exact.length]);
+  let sem=[];
+  if(S.dense==='ready'){const gv=await embed(gold.map(x=>x.q));const sv=await embed(syn.map(x=>x.q));const keep=[],kv=[];syn.forEach((x,i)=>{const v=sv[i];const dup=[...gv,...kv].some(u=>{let s=0;for(let k=0;k<v.length;k++)s+=v[k]*u[k];return s>=.9});if(dup)sem.push(x);else{keep.push(x);kv.push(v)}});syn=keep}
+  steps.push(['Semantic duplicates (cosine ≥ 0.90)',-sem.length]);
+  const cap={};const over=syn.filter(x=>{cap[x.doc]=(cap[x.doc]||0)+1;return cap[x.doc]>3});syn=syn.filter(x=>!over.includes(x));steps.push(['Over the per-document cap (3)',-over.length]);
+  steps.push(['Golden questions (hand-written)',gold.length]);
+  S.evalSet=[...gold,...syn];steps.push(['Merged evaluation set',S.evalSet.length]);
+  S.evalSteps=steps;renderEvalSet();
+};
+const retrieveFor=async(q,cfg,p)=>{const qt=[...new Set(terms(q))];const lists=[];
+  if(cfg.sparse)lists.push(bm25(qt,p.topk));else lists.push([]);
+  if(cfg.dense)lists.push(await denseSearch(q,p.topk).then(r=>r.hits));else lists.push([]);
+  let ranked=cfg.sparse&&cfg.dense?rrf(lists,p.rrfk):(cfg.sparse?lists[0]:lists[1]).map(x=>({...x}));
+  if(cfg.rr&&ranked.length){try{const top=ranked.slice(0,8);const r=await ceRerank(q,top);ranked=[...r,...ranked.slice(8).map(x=>({...x,rr:0}))]}catch(e){S.rrFails=(S.rrFails||0)+1}}
+  const ctx=ranked.slice(0,p.ctxn);const rel=!ctx[0]?0:ctx[0].rr!=null?ctx[0].rr:cfg.sparse&&cfg.dense?Math.min(1,ctx[0].s*(p.rrfk+1)/2):cfg.dense?ctx[0].s:Math.min(1,ctx[0].s/8);
+  const cov=Math.max(0,...ctx.map(x=>lexCov(qt,x.c)));return{ranked,ctx,conf:Math.max(rel,cov)}};
+const metrics=(ranked,doc)=>{const docs=[];ranked.forEach(x=>{if(!docs.includes(x.c.title))docs.push(x.c.title)});const r=docs.indexOf(doc)+1;return{hit1:r===1?1:0,rec3:r&&r<=3?1:0,mrr:r?1/r:0,ndcg:r&&r<=5?1/Math.log2(r+1):0,rank:r}};
+const CFGS=[['BM25 (sparse)',{sparse:1}],['Dense · HNSW',{dense:1}],['Hybrid · RRF',{sparse:1,dense:1}],['Hybrid + rerank',{sparse:1,dense:1,rr:1}]];
+let evalRun=0;
+const runEval=async()=>{try{await runEval_()}catch(e){$('#evProg').textContent+=' · stopped: '+e.message+' @ '+(window.__last||'');$('#evRun').disabled=false}};
+const runEval_=async()=>{
+  if(!S.evalSet)await buildEvalSet();
+  const my=++evalRun,p=P();S.rrFails=0;$('#evRun').disabled=true;
+  if(!S.embedded||S.ceState!=='ready'){$('#evProg').textContent='Waiting for models…';await waitFor(()=>(S.embedded&&S.ceState!=='loading')||S.dense==='failed',120000)}
+  const pos=S.evalSet.filter(x=>x.doc),neg=S.evalSet.filter(x=>!x.doc);const total=CFGS.length*pos.length+neg.length;let done=0;const res={},rows=[];
+  const tick=()=>{done++;$('#evProg').textContent=`Evaluating ${done} / ${total}`;$('#evBar').style.width=(done/total*100)+'%'};
+  for(const [name,cfg] of CFGS){if(cfg.rr&&S.ceState!=='ready')continue;if(cfg.dense&&!S.embedded)continue;const m={hit1:0,rec3:0,mrr:0,ndcg:0};
+    for(const x of pos){if(my!==evalRun)return;const r=await retrieveFor(x.q,cfg,p);const k=metrics(r.ranked,x.doc);for(const z in m)m[z]+=k[z];
+      if(cfg.rr){const ctxText=r.ctx.map(c=>c.c.text).join(' ').toLowerCase();rows.push({...x,rank:k.rank,ctxHit:ctxText.includes(x.kw.toLowerCase()),answered:r.conf>=p.guard,conf:r.conf})}tick()}
+    for(const z in m)m[z]/=Math.max(1,pos.length);res[name]=m}
+  const negRows=[];for(const x of neg){if(my!==evalRun)return;const r=await retrieveFor(x.q,{sparse:1,dense:1,rr:S.ceState==='ready'},p);negRows.push({...x,answered:r.conf>=p.guard,conf:r.conf});tick()}
+  S.evalRes={res,rows,negRows,guard:p.guard};$('#evRun').disabled=false;$('#evProg').textContent=`Done · ${pos.length} answerable + ${neg.length} out-of-scope questions`+(S.rrFails?` · ${S.rrFails} re-rank call(s) timed out and fell back to fused order`:'');renderEval();
+};
+const pct=v=>(v*100).toFixed(0)+'%';
+const renderEvalSet=()=>{const st=S.evalSteps||[];$('#evSteps').innerHTML=st.map(([l,n])=>`<div class="estep"><span>${esc(l)}</span><b class="${n<0?'neg':''}">${n<0?'−'+(-n):n}</b></div>`).join('');
+  const syn=(S.evalSet||[]).filter(x=>x.src==='synthetic').slice(0,6);$('#evSample').innerHTML=syn.length?'<p class="small" style="margin:12px 0 6px">Sample of kept synthetic questions</p><div class="toks">'+syn.map(x=>`<span>${esc(x.q)} → ${esc(x.doc.split(':')[0])}</span>`).join('')+'</div>':''};
+const renderEval=()=>{const E=S.evalRes;if(!E)return;$('#evNote').hidden=false;const names=Object.keys(E.res);const ms=[['hit1','Hit@1'],['rec3','Recall@3'],['mrr','MRR'],['ndcg','nDCG@5']];
+  $('#evBars').innerHTML=ms.map(([k,l])=>`<div class="emet"><h4>${l}</h4>${names.map(n=>`<div class="erow"><span>${esc(n)}</span><div class="ebar"><i style="width:${(E.res[n][k]*100).toFixed(0)}%"></i></div><b>${k==='mrr'?E.res[n][k].toFixed(2):pct(E.res[n][k])}</b></div>`).join('')}</div>`).join('');
+  const ans=E.rows.filter(r=>r.answered).length,ctx=E.rows.filter(r=>r.ctxHit).length,ref=E.negRows.filter(r=>!r.answered).length;
+  $('#evKpi').innerHTML=[[pct(ctx/Math.max(1,E.rows.length)),'context recall','expected keyword found in the chunks sent to the answer'],[pct(ans/Math.max(1,E.rows.length)),'answer rate','answerable questions that passed the guard'],[pct(ref/Math.max(1,E.negRows.length)),'correct refusals','out-of-scope questions the guard blocked']].map(([v,l,d])=>`<div class="ekpi"><b>${v}</b><span>${l}</span><small>${d}</small></div>`).join('');
+  $('#evTable').innerHTML=`<table class="stack"><thead><tr><th>Question</th><th>Set</th><th>Expected doc</th><th>Rank</th><th>Context</th><th>Guard</th></tr></thead><tbody>${[...E.rows,...E.negRows].map(r=>`<tr><td>${esc(r.q)}</td><td>${r.src}</td><td>${r.doc?esc(r.doc.split(':')[0]):'none (should refuse)'}</td><td>${r.doc?(r.rank||'miss'):'–'}</td><td>${r.doc?(r.ctxHit?'✓ '+esc(r.kw):'✗'):'–'}</td><td class="${(r.doc?r.answered:!r.answered)?'ok':'bad'}">${r.answered?'answered':'refused'} · ${pct(r.conf)}</td></tr>`).join('')}</tbody></table>`;
+};
+
 /* controls */
-const outs=['chunk','overlap','topk','rrfk','ctxn','guard'];
-const showOut=()=>outs.forEach(k=>{const v=$('#'+k).value;$('#'+k+'O').textContent=k==='guard'?(v*100|0)+'%':v});
+const outs=['chunk','overlap','topk','rrfk','ctxn','guard'];const outs2=['hm','hefc','hef'];
+const showOut=()=>[...outs,...outs2].forEach(k=>{const v=$('#'+k).value;$('#'+k+'O').textContent=k==='guard'?(v*100|0)+'%':v});
 let deb;
 outs.forEach(k=>$('#'+k).addEventListener('input',()=>{showOut();clearTimeout(deb);deb=setTimeout(async()=>{if(k==='chunk'||k==='overlap')buildIndex();run()},300)}));
 ['useBm25','useVec','useRr'].forEach(k=>$('#'+k).addEventListener('change',()=>{if(!$('#useBm25').checked&&!$('#useVec').checked){$('#'+(k==='useBm25'?'useVec':'useBm25')).checked=true}run()}));
@@ -397,6 +568,11 @@ $('#rrMode').addEventListener('change',()=>{renderOff();if($('#rrMode').value!==
 try{const k=sessionStorage.getItem('coKey');if(k)$('#coKey').value=k}catch(e){}
 $('#coKey').addEventListener('change',()=>{try{sessionStorage.setItem('coKey',$('#coKey').value.trim())}catch(e){}run()});
 $('#coClear').onclick=()=>{$('#coKey').value='';try{sessionStorage.removeItem('coKey')}catch(e){}};
+['hm','hefc'].forEach(k=>$('#'+k).addEventListener('input',()=>{showOut();clearTimeout(deb);deb=setTimeout(()=>{buildHNSW();info();run()},300)}));
+$('#hef').addEventListener('input',()=>{showOut();clearTimeout(deb);deb=setTimeout(run,300)});
+$('#exact').addEventListener('change',run);
+$('#evBuild').onclick=()=>buildEvalSet();
+$('#evRun').onclick=()=>runEval();
 $('#ask').addEventListener('submit',e=>{e.preventDefault();S.sel='answer';renderSel();run()});
 $('#chips').innerHTML=ASK.map(a=>`<button type="button">${esc(a)}</button>`).join('');
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#q').value=b.textContent;S.sel='answer';renderSel();run()});
